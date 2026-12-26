@@ -221,7 +221,8 @@ function desbloquearAudio(){try{const AC=window.AudioContext||window.webkitAudio
  acRenovar=false;if(!ac){ac=new AC();sal=ac.createGain();sal.gain.value=.5;sal.connect(ac.destination)}
  if(ac.state!=='running'){reanudar(ac);/* iPhone: un sonido mudo dentro del toque deja el audio habilitado */const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}}catch(_){}}
 ['pointerdown','pointerup','touchend','click','keydown'].forEach(ev=>addEventListener(ev,desbloquearAudio,true));
-const vibra=p=>{if(ajus().vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(_){}};
+/* usa la vibración de la app (Android: pulsos que se alcanzan a sentir; iPhone: toque leve de iOS 18+ y una onda donde tocó) */
+const vibra=p=>{try{if(window.NUT_SENT&&window.NUT_SENT.vibrar){window.NUT_SENT.vibrar(p);return}if(ajus().vib&&navigator.vibrate)navigator.vibrate(p)}catch(_){}};
 const quieto=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||ajus().mov===false;
 
 /* ===== Estilos ===== */
@@ -278,6 +279,7 @@ const css=`
 .mvFig.entra{animation:mvEntra .5s cubic-bezier(.2,.8,.3,1)}
 @keyframes mvEntra{from{transform:translate(var(--dx,0px),var(--dy,0px)) scale(.32)}to{transform:none}}
 .mvCor{position:absolute;pointer-events:none;color:#e0569a;font-size:22px;animation:mvCor 1.1s ease-out forwards}
+.mvCor.mvCorQ{font-size:26px}
 @keyframes mvCor{from{transform:translate(0,0) scale(.6);opacity:0}20%{opacity:1}to{transform:translate(var(--cx),-90px) scale(1.15);opacity:0}}
 .mvEstado{display:inline-block;margin-top:4px;padding:5px 14px;border-radius:999px;font-weight:800;font-size:14px;background:rgba(142,63,196,.12);color:var(--acc)}
 .mvEstado+p{margin:6px 0 0;font-size:15px;color:var(--mut)}
@@ -290,7 +292,7 @@ const css=`
 .mvDato{text-align:left;margin-top:14px;padding:12px 14px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
 .mvDato small{font-size:12.5px;font-weight:700;color:var(--gt)}
 .mvDato p{margin:3px 0 0;font-size:15px;line-height:1.35}
-.mvAcc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.mvAcc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
 .mvAcc button{min-height:48px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:14px;color:var(--ink)}
 .mvAcc button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .mascVista .mascPrueba{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
@@ -307,6 +309,48 @@ const css=`
 .mascMus[aria-pressed=false]{color:var(--mut)}
 .mascBienv h2{margin-top:30px!important}
 .mascInicio{padding:8px 0 4px}
+.mascTour{position:fixed;inset:0;z-index:62;background:rgba(10,20,14,.62);overflow:hidden;font-family:inherit}
+.mtSo{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.16)}
+.mtSo button{min-height:34px;padding:0 14px;border-radius:999px;font-weight:700;font-size:13px;color:#fff}
+.mtSo button[aria-selected=true]{background:#fff;color:var(--acc)}
+.mtFig{position:absolute;width:96px;height:108px;left:calc(50% - 48px);top:calc(50% - 190px);transition:left .7s cubic-bezier(.3,1.3,.5,1),top .7s cubic-bezier(.3,1.3,.5,1);filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}
+.mtFig svg{width:100%;height:100%;overflow:visible}
+.mascTour[data-a=abajoDer] .mtFig{left:calc(100% - 118px);top:calc(100% - 205px)}
+.mascTour[data-a=abajoCen] .mtFig{left:calc(50% - 48px);top:calc(100% - 210px)}
+.mascTour[data-a=arribaDer] .mtFig{left:calc(100% - 118px);top:calc(64px + env(safe-area-inset-top))}
+.mascTour[data-a=medio] .mtFig{left:14px;top:calc(50% - 150px)}
+.mtFlecha{position:absolute;display:none;width:44px;height:44px;color:#ffd84d;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+.mtFlecha svg{width:100%;height:100%}
+.mascTour[data-f=abajoDer] .mtFlecha{display:block;right:22px;bottom:calc(10px + env(safe-area-inset-bottom));animation:mtBota 1s ease-in-out infinite}
+.mascTour[data-f=abajoCen] .mtFlecha{display:block;left:calc(50% - 22px);bottom:calc(10px + env(safe-area-inset-bottom));animation:mtBota 1s ease-in-out infinite}
+.mascTour[data-f=arribaDer] .mtFlecha{display:block;right:16px;top:calc(8px + env(safe-area-inset-top));transform:rotate(180deg);animation:mtBotaA 1s ease-in-out infinite}
+@keyframes mtBota{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+@keyframes mtBotaA{0%,100%{transform:rotate(180deg) translateY(0)}50%{transform:rotate(180deg) translateY(8px)}}
+.mtBur{position:absolute;left:12px;right:12px;margin:0 auto;max-width:400px;top:calc(50% - 70px);background:var(--card);color:var(--ink);border-radius:22px;padding:14px 14px 12px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.mascTour[data-a=abajoDer] .mtBur,.mascTour[data-a=abajoCen] .mtBur{top:calc(90px + env(safe-area-inset-top))}
+.mascTour[data-a=arribaDer] .mtBur{top:calc(190px + env(safe-area-inset-top))}
+.mtBur.mEntra{animation:mHojaSube .35s ease-out}
+.mtBur small{font-size:12px;font-weight:700;color:var(--acc)}
+.mtBur b{display:block;font:800 19px/1.2 Outfit,sans-serif;margin:3px 0 4px}
+.mtBur p{margin:0;font-size:15px;line-height:1.4;color:var(--mut)}
+.mtBur p b{display:inline;font:inherit;font-weight:800;color:var(--ink);margin:0}
+.mtMock:empty{display:none}
+.mtMock{margin-top:10px;display:flex;justify-content:center}
+.mtFila{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:290px;padding:11px 14px;border-radius:12px;background:color-mix(in srgb,var(--line) 35%,var(--card));font-size:15px;color:var(--ink)}
+.mtFila.on{outline:3px solid #ffd84d;outline-offset:2px}
+.mtFila svg{width:22px;height:22px;flex:none}
+.mtBoton{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:color-mix(in srgb,var(--line) 35%,var(--card));color:#0a84ff;outline:3px solid #ffd84d;outline-offset:2px}
+.mtBoton svg{width:26px;height:26px}
+.mtTexto{font-weight:700;font-size:16px;color:#0a84ff;padding:8px 16px;border-radius:10px;outline:3px solid #ffd84d;outline-offset:2px}
+.mtPuntos{display:flex;justify-content:center;gap:6px;margin:12px 0 10px}
+.mtPuntos i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.mtPuntos i.on{background:var(--acc);width:18px;border-radius:4px}
+.mtAcc{display:flex;gap:8px}
+.mtAtras{flex:none;min-height:50px;padding:0 16px;border-radius:16px;border:1px solid var(--line);font-weight:700;color:var(--ink)}
+.mtAtras:disabled{opacity:.4}
+.mtSig{flex:1;min-height:50px;border-radius:16px;background:var(--acc);color:#fff;font:800 16px Outfit,sans-serif}
+.mtInst{width:100%;margin-top:8px;min-height:46px;border-radius:14px;border:2px solid var(--acc);color:var(--acc);font-weight:800}
+.mQuieto .mtFig,.mascTour.mQuieto *{transition:none!important;animation:none!important}
 .mascInicio[hidden],.mascPaso[hidden]{display:none}
 .mascTrio{display:flex;justify-content:center;gap:4px;margin:34px 0 -6px}
 .mascTrio svg{width:92px;height:104px}
@@ -509,10 +553,11 @@ function pintarVista(){
  const datos=[P.t].concat(P.mas||[]);vista.querySelector('.mvDato p').textContent=datos[datoI%datos.length];
 }
 function corazones(fig,n=4){
- if(quieto())return;
+ /* los corazones salen siempre (antes no salían si el teléfono tenía «quitar animaciones», común en Android); sin movimiento, aparecen quietos un momento */
+ const q=quieto();
  for(let i=0;i<n;i++){const c=document.createElement('span');c.className='mvCor';c.textContent='♥';
   c.style.left=(35+Math.random()*30)+'%';c.style.top=(25+Math.random()*20)+'%';c.style.setProperty('--cx',(Math.random()*60-30)+'px');c.style.animationDelay=(i*.08)+'s';
-  c.style.color=['#e0569a','#8e3fc4','#6EB80D'][i%3];fig.appendChild(c);setTimeout(()=>c.remove(),1300)}
+  c.style.color=['#e0569a','#8e3fc4','#6EB80D'][i%3];if(q){c.classList.add('mvCorQ');c.style.top=(18+i*9)+'%'}fig.appendChild(c);setTimeout(()=>c.remove(),q?900:1300)}
 }
 function risa(){
  if(!ajus().son)return;
@@ -530,7 +575,7 @@ function abrirVista(){
   <div class="mvBarra" aria-hidden="true"><i></i></div><div class="mvFila"><span>Energía de hoy: tus comidas, tu agua y tus suplementos</span><b class="mvPct"></b></div>
   <div class="mvSem" aria-label="Tus últimos 7 días"></div>
   <div class="mvDato"><small>Dato real</small><p></p></div>
-  <div class="mvAcc"><button type="button" data-mv="carino">Hacerle cariño</button><button type="button" data-mv="dato">Otro dato</button><button type="button" class="pri" data-mv="registrar">Registrar</button></div>
+  <div class="mvAcc"><button type="button" data-mv="carino">Hacerle cariño</button><button type="button" data-mv="dato">Otro dato</button><button type="button" data-mv="inicio">Guardarme en tu inicio</button><button type="button" class="pri" data-mv="registrar">Registrar</button></div>
   ${DEMO()?'<div class="mascPrueba"><span>Solo en la vista de prueba:</span><button type="button" data-mp="animos">Ver todos los ánimos</button><button type="button" data-mp="elegir">Elegir otra vez</button></div>':''}</div>`;
   document.body.appendChild(vista);
   const fig=vista.querySelector('.mvFig');
@@ -542,6 +587,7 @@ function abrirVista(){
    if(e.target===vista||e.target.closest('.mCierra')){cerrarVista();return}
    const b=e.target.closest('button');if(!b)return;
    if(b.dataset.mv==='carino')carino();
+   else if(b.dataset.mv==='inicio'){cerrarVista();setTimeout(()=>guiaInicio(),280)}
    else if(b.dataset.mv==='dato'){datoI++;pintarVista();sonido('hola');vivoVista(3000)}
    else if(b.dataset.mv==='registrar'){cerrarVista();const n=document.querySelector('nav button[data-v="hoy"]');if(n)n.click();setTimeout(()=>{const c=document.getElementById('comidas');if(c&&c.scrollIntoView)c.scrollIntoView({behavior:quieto()?'auto':'smooth',block:'start'})},120)}
    else if(b.dataset.mp==='animos'){cerrarVista();abrirTabla()}
@@ -669,8 +715,88 @@ function bienvenida(){
   mus.parar();tipo=sel;guardarEleccion(sel);h.remove();pintar();prev=animo(ultimo.p,ultimo.hist,ultimo.hoy);
   animar('mDespierta');setTimeout(()=>sonido('despierta'),200);vibra([10,50,16]);
   marcarVisto(prev);
-  decir('¡Hola! Qué bueno conocerte',`Soy ${PERS[sel].n} y voy a estar aquí, flotando en tu app. Tócame para verme en grande y arrástrame si te estorbo.`);
+  const hola=()=>decir('¡Hola! Qué bueno conocerte',`Soy ${PERS[sel].n} y voy a estar aquí, flotando en tu app. Tócame para verme en grande y arrástrame si te estorbo.`);
+  /* apenas elige, su bacteria le explica cómo guardar la app en la pantalla de inicio (si ya la abrió desde el ícono, no hace falta) */
+  if(enInicio())hola();else setTimeout(()=>guiaInicio(hola),650);
  });
+}
+
+/* Tutorial para guardar la app en la pantalla de inicio: su bacteria se mueve por la pantalla y apunta,
+   paso a paso, al botón del navegador que hay que tocar (versión iPhone y versión Android).
+   Es lo mismo que está al final de Avisos. Se cierra cuando la paciente llega al último paso y confirma. */
+const enInicio=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(_){return false}};
+const esIphone=()=>/iphone|ipad|ipod/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+/* Safari 26 (iOS 26) movió Compartir dentro del botón «⋯» de abajo a la derecha */
+const safariNuevo=()=>{const m=/Version\/(\d+)/.exec(navigator.userAgent||'');return !m||+m[1]>=26};
+/* Android/Chrome: si el navegador ofrece instalar, lo guardamos para un botón «Instalar ahora» */
+let pedidoInstalar=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedidoInstalar=e});
+addEventListener('appinstalled',()=>{pedidoInstalar=null});
+const icoT={
+ comp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 00-1 1v8a1 1 0 001 1h14a1 1 0 001-1v-8a1 1 0 00-1-1h-1"/></svg>',
+ mas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+ puntos:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+ menu:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+ inst:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>'
+};
+/* una fila parecida a la del menú del teléfono, para que la reconozca */
+const filaT=(ico,txt,extra='')=>`<span class="mtFila${extra}"><span>${txt}</span>${icoT[ico]}</span>`;
+function pasosTour(so){
+ if(so==='iphone'){
+  const nuevo=safariNuevo();
+  return [
+   {a:'centro',t:'¡Te enseño a guardarme!',d:'Abre esta página en <b>Safari</b>. Si llegaste desde WhatsApp o Instagram, toca <b>⋯</b> y elige <b>Abrir en Safari</b>.'},
+   nuevo?{a:'abajoDer',f:'abajoDer',t:'Toca los tres puntitos',d:'Abajo a la derecha, junto a la barra de la dirección.',m:`<span class="mtBoton">${icoT.puntos}</span>`}
+        :{a:'abajoCen',f:'abajoCen',t:'Toca Compartir',d:'Es el cuadrado con una flecha hacia arriba, abajo al centro.',m:`<span class="mtBoton">${icoT.comp}</span>`},
+   nuevo?{a:'abajoCen',f:'abajoCen',t:'Ahora toca Compartir',d:'Está en el menú que se abrió.',m:filaT('comp','Compartir')}
+        :{a:'medio',t:'Baja un poquito en el menú',d:'Desliza hacia arriba la lista de opciones.'},
+   {a:'medio',t:'Toca «Agregar a pantalla de inicio»',d:'Si no la ves, toca <b>Ver más</b> al final de la lista.',m:filaT('mas','Agregar a pantalla de inicio',' on')},
+   {a:'arribaDer',f:'arribaDer',t:'Toca Agregar',d:'Arriba a la derecha. ¡Y listo!',m:'<span class="mtTexto">Agregar</span>'},
+   {a:'centro',t:'¡Ya vivo en tu inicio!',d:'Desde ahora ábreme con el ícono nuevo de tu pantalla. Así te llegan mis avisos.',fin:1}];
+ }
+ const ps=[
+  {a:'centro',t:'¡Te enseño a guardarme!',d:'Abre esta página en <b>Chrome</b>. Si llegaste desde WhatsApp o Instagram, toca <b>⋮</b> y elige <b>Abrir en Chrome</b>.'},
+  {a:'arribaDer',f:'arribaDer',t:'Toca los tres puntitos',d:'Arriba a la derecha, junto a la dirección.',m:`<span class="mtBoton">${icoT.menu}</span>`},
+  {a:'medio',t:'Toca «Agregar a la pantalla principal»',d:'En algunos teléfonos dice <b>Instalar app</b>.',m:filaT('inst','Agregar a la pantalla principal',' on')},
+  {a:'medio',t:'Confirma con Instalar o Agregar',d:'Aparece una ventanita: toca <b>Instalar</b> (o <b>Agregar</b>).',m:'<span class="mtTexto">Instalar</span>'},
+  {a:'centro',t:'¡Ya vivo en tu inicio!',d:'Desde ahora ábreme con el ícono nuevo de tu pantalla. Así te llegan mis avisos.',fin:1}];
+ return ps;
+}
+function guiaInicio(alCerrar){
+ if(!tipo||document.getElementById('mascGuia'))return;
+ const P=PERS[tipo];let so=esIphone()?'iphone':'android',i=0;
+ const h=document.createElement('div');h.id='mascGuia';h.className='mascTour';h.dataset.sxAjustes='1';
+ h.setAttribute('role','dialog');h.setAttribute('aria-modal','true');h.setAttribute('aria-labelledby','mtT');if(ajus().mov===false)h.classList.add('mQuieto');
+ h.innerHTML=`<div class="mtSo" role="tablist" aria-label="Tu teléfono"><button type="button" role="tab" data-so="iphone">iPhone</button><button type="button" role="tab" data-so="android">Android</button></div>
+  <div class="mtFlecha" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg></div>
+  <div class="mtFig" aria-hidden="true">${svg(tipo,'radiante')}</div>
+  <div class="mtBur"><small>${P.n} · <span class="mtN"></span></small><b id="mtT"></b><p></p><div class="mtMock"></div>
+   <div class="mtPuntos" aria-hidden="true"></div>
+   <div class="mtAcc"><button type="button" class="mtAtras">Atrás</button><button type="button" class="mtSig">Siguiente</button></div>
+   <button type="button" class="mtInst" hidden>Instalar ahora</button></div>`;
+ document.body.appendChild(h);
+ const fig=h.querySelector('.mtFig'),fl=h.querySelector('.mtFlecha'),bur=h.querySelector('.mtBur');
+ const pintarT=()=>{const L=pasosTour(so),p=L[i],ult=i===L.length-1;
+  h.querySelectorAll('[data-so]').forEach(b=>b.setAttribute('aria-selected',b.dataset.so===so));
+  h.dataset.a=p.a;h.dataset.f=p.f||'';
+  bur.querySelector('.mtN').textContent=`paso ${i+1} de ${L.length}`;
+  bur.querySelector('b').textContent=p.t;bur.querySelector('p').innerHTML=p.d;bur.querySelector('.mtMock').innerHTML=p.m||'';
+  bur.querySelector('.mtPuntos').innerHTML=L.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('');
+  h.querySelector('.mtAtras').disabled=i===0;
+  const sig=h.querySelector('.mtSig');sig.textContent=ult?'Ya lo leí, entendido':'Siguiente';sig.classList.toggle('mtFin',ult);
+  h.querySelector('.mtInst').hidden=!(so==='android'&&pedidoInstalar&&i>0&&!ult);
+  const s=fig.querySelector('svg');if(s&&!quieto()){s.classList.remove('mSube','mToque');void s.getBoundingClientRect();s.classList.add(i%2?'mToque':'mSube')}
+  if(!quieto()){bur.classList.remove('mEntra');void bur.offsetWidth;bur.classList.add('mEntra')}};
+ h.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.so){so=b.dataset.so;i=0;pintarT();return}
+  if(b.classList.contains('mtAtras')){if(i>0){i--;pintarT()}return}
+  if(b.classList.contains('mtInst')&&pedidoInstalar){const pe=pedidoInstalar;pedidoInstalar=null;pe.prompt();
+   (pe.userChoice||Promise.resolve({})).then(r=>{if(r&&r.outcome==='accepted'){i=pasosTour(so).length-1;pintarT()}else pintarT()});return}
+  if(b.classList.contains('mtSig')){
+   if(i<pasosTour(so).length-1){i++;pintarT();sonido('hola');return}
+   h.remove();vibra(8);animar('mDespierta');if(alCerrar)alCerrar()}});
+ pintarT();
+ setTimeout(()=>{const t=h.querySelector('#mtT');if(t){t.tabIndex=-1;t.focus({preventScroll:true})}},50);
 }
 
 /* Solo vista de prueba: los 3 personajes en todos sus ánimos */

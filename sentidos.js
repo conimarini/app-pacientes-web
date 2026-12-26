@@ -64,6 +64,8 @@ html #toast{width:max-content;max-width:calc(100vw - 32px)}
 html #toast.sx-logro{background:linear-gradient(120deg,#5b2a86,#0f6b3e);color:#fff;box-shadow:0 12px 28px -10px rgba(91,42,134,.6)}
 html #toast.sx-logro::before{content:"✦ ";color:#c8f0d6}
 /* Chispas y pétalos de celebración */
+.sx-onda{position:fixed;z-index:70;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--acc,#8e3fc4);pointer-events:none;animation:sxOnda .5s ease-out forwards}
+@keyframes sxOnda{from{transform:scale(.3);opacity:.8}to{transform:scale(1.5);opacity:0}}
 .sx-chispas{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:30}
 .sx-chispas i{position:absolute;left:-6px;top:-6px;width:12px;height:12px;font-style:normal;font-size:13px;line-height:12px;text-align:center;animation:sxChispa .75s cubic-bezier(.15,.7,.3,1) forwards}
 @keyframes sxChispa{0%{opacity:0;transform:translate(0,0) scale(.3)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1) rotate(var(--r))}}
@@ -140,11 +142,23 @@ if(mqMov.addEventListener)mqMov.addEventListener('change',()=>{aplicarMov();pint
 /* ===== Vibración ===== */
 let iosSw=null,vibBloq=false,enHaptico=false;
 const enMarco=(()=>{try{return window.top!==window}catch(_){return true}})();
+/* Android: muchos motores no alcanzan a moverse con pulsos de menos de ~20 ms (por eso «no vibraba nada»);
+   cada golpe dura al menos 24 ms y las pausas se respetan */
+const pulso=p=>Array.isArray(p)?p.map((v,k)=>k%2?v:Math.max(24,v)):Math.max(24,p);
+/* iPhone: una página web no puede vibrar de verdad. Además del toque leve de iOS 18+, se ve una onda en el punto que tocó */
+let toqueXY=null;
+document.addEventListener('pointerdown',e=>{toqueXY={x:e.clientX,y:e.clientY,t:Date.now()}},true);
+function onda(){
+ if(!movOk()||!toqueXY||Date.now()-toqueXY.t>900)return;
+ const o=document.createElement('i');o.className='sx-onda';o.style.left=toqueXY.x+'px';o.style.top=toqueXY.y+'px';
+ document.body.appendChild(o);setTimeout(()=>o.remove(),520);
+}
 function vibrar(p){
  if(!cfg.vib||document.visibilityState!=='visible')return;
  try{
-  if(vibraNativo){if(navigator.vibrate(p)===false&&!vibBloq){vibBloq=true;pintarAjustes()}return}
+  if(vibraNativo){if(navigator.vibrate(pulso(p))===false&&!vibBloq){vibBloq=true;pintarAjustes()}return}
   if(esIOS){
+   onda();
    /* iOS 18+: tocar un interruptor nativo produce un toque háptico; en versiones antiguas no pasa nada */
    /* dentro de la vista previa (un marco) iPhone no deja sentir este toque: no se intenta */
    if(enHaptico||enMarco)return;
