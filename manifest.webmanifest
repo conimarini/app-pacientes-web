@@ -1,7 +1,7 @@
 {
-  "name": "Nutrición · Constanza Marini",
-  "short_name": "Nutrición",
-  "description": "Tu pauta, tus avisos y tu progreso con Constanza Marini, Nutrición Metabólica.",
+  "name": "PautApp",
+  "short_name": "PautApp",
+  "description": "PautApp: tu pauta, tus avisos y tu progreso con Constanza Marini, Nutrición Metabólica.",
   "lang": "es-CL",
   "id": "./",
   "start_url": "./",

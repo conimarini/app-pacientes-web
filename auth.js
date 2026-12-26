@@ -3,7 +3,7 @@
 (()=>{
 const C=window.NUT_SUPA||{};
 const URL_=String(C.url||'').replace(/\/$/,''),ANON=String(C.anon||'');
-const VERSION='v2';   /* v2: agrega las fotos de comidas */
+const VERSION='v3';   /* v2: agrega las fotos de comidas · v3: nombre PautApp, contacto, domicilio y plazo de 2 años */
 const WA='https://wa.me/56959297003';
 if(!URL_||!ANON){window.NUT_INICIAR();return}
 
@@ -66,7 +66,7 @@ st.textContent=`#auth{position:fixed;inset:0;z-index:50;background:var(--bg);ove
 .cta.peligro{color:var(--bad)}`;
 document.head.appendChild(st);
 const A=document.createElement('div');A.id='auth';A.setAttribute('role','dialog');A.setAttribute('aria-modal','true');document.body.appendChild(A);
-const marca=`<div class="marca"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#0f6b3e" stroke-width="4"/><circle cx="20" cy="20" r="9" fill="none" stroke="#8e3fc4" stroke-width="4"/><circle cx="20" cy="20" r="3" fill="#8e3fc4"/></svg><span>Constanza Marini · Nutrición Metabólica</span></div>`;
+const marca=`<div class="marca"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#0f6b3e" stroke-width="4"/><circle cx="20" cy="20" r="9" fill="none" stroke="#8e3fc4" stroke-width="4"/><circle cx="20" cy="20" r="3" fill="#8e3fc4"/></svg><span>PautApp · Constanza Marini</span></div>`;
 const pantalla=h=>{A.hidden=false;A.innerHTML=`<div class="box">${marca}${h}</div>`;A.scrollTop=0};
 const q=s=>A.querySelector(s);
 const ocupado=(b,t)=>{b.disabled=!!t;if(t){b.dataset.t=b.textContent;b.textContent=t}else if(b.dataset.t)b.textContent=b.dataset.t};
@@ -101,11 +101,11 @@ function pantallaClave(primera,porEnlace){
 }
 
 const TEXTO_CONSENTIMIENTO=`
-<h4>Quién cuida tus datos</h4><p>Constanza Marini, nutricionista (Nutrición Metabólica), RUT [COMPLETAR], es la responsable de tus datos personales en esta app. Contacto: [CORREO DE CONTACTO] o WhatsApp +56 9 5929 7003.</p>
+<h4>Quién cuida tus datos</h4><p>Constanza Marini, nutricionista (Nutrición Metabólica), RUT [COMPLETAR], es la responsable de tus datos personales en PautApp. Contacto: constanzamarinic@gmail.com o WhatsApp +56 9 5929 7003.</p>
 <h4>Qué datos usamos</h4><p>Tu nombre y correo; tu pauta alimentaria, objetivos y suplementos indicados; tus mediciones de composición corporal; lo que registras en la app (comidas, agua, metas y horarios de tus avisos); y, solo si Constanza te las activa, las fotos de tus comidas que decidas enviarle. Además, Constanza guarda tu ficha de atención: tu anamnesis (antecedentes de salud, medicamentos, alergias, hábitos y alimentación habitual), los exámenes de laboratorio que le entregues y sus notas de cada consulta. La ficha la ve solo ella y no aparece en tu app. Las fotos de tus comidas las ven solo tú y Constanza; la app les quita los datos ocultos del archivo, como la ubicación. Varios de estos son datos de salud, que la ley considera datos sensibles.</p>
 <h4>Para qué</h4><p>Solo para tu atención nutricional: mostrarte tu pauta, enviarte los recordatorios que tú actives y que Constanza revise tu avance. No los vendemos, no los usamos para publicidad y no los compartimos con nadie más, salvo los proveedores que hacen funcionar la app.</p>
 <h4>Dónde se guardan</h4><p>En Supabase, un servicio de base de datos con servidores en Virginia, Estados Unidos, protegido con tu cuenta y conexión cifrada. Si activas los avisos, el texto del recordatorio pasa cifrado por el servicio de notificaciones de tu teléfono (Apple, Google o Mozilla). Ambos casos son transferencias de datos fuera de Chile.</p>
-<h4>Por cuánto tiempo</h4><p>Mientras seas paciente y hasta [PLAZO A DEFINIR] después de tu último control. Luego se eliminan. Las fotos de tus comidas se borran solas antes: a los 60 días de enviadas.</p>
+<h4>Por cuánto tiempo</h4><p>Mientras seas paciente y hasta 2 años después de tu último control. Luego se eliminan. Las fotos de tus comidas se borran solas antes: a los 60 días de enviadas.</p>
 <h4>Tus derechos</h4><p>Puedes pedir acceso a tus datos, corregirlos, eliminarlos, oponerte a su uso, recibirlos en un archivo (portabilidad) o pedir que se bloqueen por un tiempo. Puedes retirar este consentimiento cuando quieras desde «Mi cuenta», sin que afecte lo hecho antes. Para ver o corregir tu ficha de atención, pídeselo a Constanza. Si no te respondemos bien, puedes reclamar ante la Agencia de Protección de Datos Personales.</p>
 <h4>Seguridad</h4><p>Cada persona entra con su propia clave y solo ve su información. Solo Constanza puede ver la de sus pacientes. Si ocurre un incidente que afecte tus datos, te avisaremos.</p>
 <h4>Es voluntario</h4><p>Usar la app es voluntario. Si no aceptas, tu atención con Constanza sigue igual, sin la app.</p>`;
