@@ -77,6 +77,7 @@ header .marca{font-size:14px;opacity:.75;margin:0 0 10px}
 .tot .b i{display:block;height:100%;border-radius:4px}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
 </style>
+<div class="avBanda" id="avBanda" hidden></div>
 <div class="card hero">
  <div class="platoW"><svg id="plato" viewBox="0 0 280 210" role="img" aria-label="Plato del día por grupo de alimentos"></svg><b id="pct" hidden></b></div>
  <p class="pendL" id="pend"></p>
@@ -480,6 +481,12 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .avN img{width:40px;height:40px;border-radius:50%}
 .avN b{display:block;font-size:15px}.avN span{display:block;font-size:14px;line-height:1.35;color:var(--mut)}
 /* Ventana para activar los avisos (al abrir la app desde la pantalla de inicio) */
+.avBanda{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin:0 0 14px;padding:10px 12px;border-radius:18px;background:color-mix(in srgb,var(--acc) 12%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line))}
+.avBanda[hidden]{display:none}
+.avBanda img{width:40px;height:40px;border-radius:50%}
+.avBanda p{margin:0;font-size:14px;line-height:1.35;font-weight:600;color:var(--ink)}
+.avBanda .btn{width:auto;margin:0;min-height:44px;padding:0 14px;font-size:14px;white-space:nowrap}
+.avBanda.sinI{grid-template-columns:minmax(0,1fr) auto}
 .avPide{position:fixed;inset:0;z-index:64;background:rgba(10,20,14,.62);display:flex;align-items:center;justify-content:center;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .avPc{width:100%;max-width:400px;background:var(--card);color:var(--ink);border-radius:26px;padding:22px 20px 16px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:avSube .4s cubic-bezier(.2,.8,.3,1)}
 .avPc h2{font:800 22px/1.2 Outfit,sans-serif;margin:8px 0 6px}
@@ -1564,7 +1571,7 @@ function syncEstado(){
 async function activarAvisos(callado){
  pmsg('');
  const p=await Notification.requestPermission();
- if(p!=='granted'){pmsg('No se activaron: el teléfono no dio permiso. Puedes darlo en los ajustes de notificaciones del teléfono.');estadoAvisos();return {p,srv:false}}
+ if(p!=='granted'){pmsg('No se activaron: el teléfono no dio permiso. Puedes darlo en los ajustes de notificaciones del teléfono.');estadoAvisos();pintarBanda();return {p,srv:false}}
  const reg=await regSW();
  let srv=false;
  if(reg&&'PushManager' in window&&!SIN_SERVIDOR){
@@ -1573,7 +1580,7 @@ async function activarAvisos(callado){
  }
  if(!srv){try{localStorage.removeItem('nut-push-srv')}catch(_){}}
  if(!callado)toast(srv?'Avisos activados':'Avisos activados con la app abierta');
- estadoAvisos();
+ estadoAvisos();pintarBanda();
  return {p,srv};
 }
 
@@ -1581,18 +1588,37 @@ async function activarAvisos(callado){
    Apenas la paciente abre la app desde el ícono de su pantalla de inicio, su bacteria le ofrece activar los avisos
    con un solo botón. El teléfono (iPhone y Android) solo deja pedir el permiso después de un toque de la paciente,
    así que no se puede activar sin ese toque. Comidas, agua y suplementos quedan encendidos de entrada.
-   Si dice «Ahora no», se le vuelve a ofrecer a los 2 días, hasta 3 veces. Si el permiso ya estaba dado
+   En Android se ofrece también desde el navegador (ahí los avisos funcionan); en iPhone, solo desde el ícono del inicio.
+   Si dice «Ahora no», se le vuelve a ofrecer al otro día, sin bloquear la app, y en Hoy queda una franja para activarlos. Si el permiso ya estaba dado
    pero el teléfono no quedó registrado en el servidor, se registra solo, sin preguntar. */
 const PEDIR_K='nut-av-pedido';
 const pedidoLeer=()=>{try{return JSON.parse(localStorage.getItem(PEDIR_K))||{n:0,f:''}}catch(_){return {n:0,f:''}}};
 const pedidoGuardar=v=>{try{localStorage.setItem(PEDIR_K,JSON.stringify(v))}catch(_){}};
 const ocupada=()=>['mascBienv','mascGuia','mascVista','mascHoja','avPide'].some(id=>document.getElementById(id))||!$('sheet').hidden||!!document.querySelector('#auth:not([hidden])');
+const puedeAvisar=()=>SOPORTA&&'PushManager' in window&&!SIN_SERVIDOR&&(ESTANDAR||!IOS);
 function tocaPedir(){
- if(!ESTANDAR||!SOPORTA||!('PushManager' in window)||SIN_SERVIDOR||Notification.permission!=='default')return false;
- const v=pedidoLeer();if(v.n>=3)return false;
- if(v.f){const dias=(Date.now()-new Date(v.f).getTime())/864e5;if(!(dias>=2))return false}
+ if(!puedeAvisar()||Notification.permission!=='default')return false;
+ const v=pedidoLeer();
+ if(v.f){const h=(Date.now()-new Date(v.f).getTime())/36e5;if(!(h>=20))return false}
  return true;
 }
+/* Franja en Hoy mientras los avisos no estén activos: no bloquea nada, pero no se pierde */
+function pintarBanda(){
+ const el=$('avBanda');if(!el)return;
+ const v=voz(),quien=v?v.n:'Tu app',ico=v?`<img src="${iconoAviso()}" alt="">`:'';
+ let t='',b='',acc='';
+ if(IOS&&!ESTANDAR){t=`Para que ${quien} te avise a la hora de cada comida, guarda la app en tu pantalla de inicio.`;b='Ver cómo';acc='inicio'}
+ else if(!puedeAvisar()){el.hidden=true;return}
+ else if(Notification.permission==='default'){t=`Tus avisos están apagados. ${quien} puede avisarte a la hora de cada comida.`;b='Activar';acc='activar'}
+ else if(Notification.permission==='denied'){t='Tus avisos están bloqueados en este teléfono.';b='Ver cómo';acc='ayuda'}
+ else{el.hidden=true;return}
+ el.innerHTML=`${ico}<p>${esc(t)}</p><button type="button" class="btn" data-avb="${acc}">${b}</button>`;el.classList.toggle('sinI',!ico);el.hidden=false;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-avb]');if(!b)return;const a=b.dataset.avb;
+ const irAvisos=()=>{const n=document.querySelector('nav button[data-v="rec"]');if(n)n.click()};
+ if(a==='activar')pedirAvisos(false);
+ else if(a==='inicio'){const M=window.NUT_MASCOTA;if(M&&M.guia&&M.tipo&&M.tipo())M.guia();else irAvisos()}
+ else irAvisos()});
 function proximoAviso(){
  const ahora=hmAhora(),L=comidasAviso().filter(({dias})=>!dias||dias.includes(dowHoy())).map(({c})=>({c,h:horaAv(c)})).sort((a,b)=>a.h<b.h?-1:1);
  return L.find(x=>x.h>ahora)||null;
@@ -1610,14 +1636,14 @@ function pedirAvisos(prueba){
   <button type="button" class="btn2" id="avPno">Ahora no</button>
   ${prueba?'<p class="avPn">Vista de prueba: en el teléfono de la paciente aparece sola la primera vez que abre la app desde su pantalla de inicio.</p>':''}</div>`;
  document.body.appendChild(h);
- const cerrar=()=>h.remove();
+ const cerrar=()=>{h.remove();pintarBanda()};
  const fin=(t,d)=>{h.querySelector('.avPc').innerHTML=`${fig?`<div class="avPf" aria-hidden="true">${fig}</div>`:''}<h2 id="avPT">${t}</h2><p>${d}</p><button type="button" class="btn" id="avPok">Entendido</button>`;h.querySelector('#avPok').onclick=cerrar;h.querySelector('#avPok').focus()};
- h.querySelector('#avPno').onclick=()=>{if(!prueba){const v=pedidoLeer();pedidoGuardar({n:v.n+1,f:new Date().toISOString()})}cerrar();toast('Puedes activarlos cuando quieras en Avisos')};
+ h.querySelector('#avPno').onclick=()=>{if(!prueba){const v=pedidoLeer();pedidoGuardar({n:v.n+1,f:new Date().toISOString()})}cerrar();toast('Te lo vuelvo a ofrecer mañana. También puedes activarlos en Hoy o en Avisos')};
  h.querySelector('#avPsi').onclick=async()=>{
   if(prueba&&!SOPORTA){fin('¡Listo!','Así se ve en el teléfono de la paciente cuando acepta.');return}
   const b=h.querySelector('#avPsi');b.disabled=true;b.textContent='Activando…';
   let r;try{r=await activarAvisos(true)}catch(_){r={p:Notification.permission,srv:false}}
-  if(!prueba)pedidoGuardar({n:3,f:new Date().toISOString()}); /* ya respondió al teléfono: no se vuelve a ofrecer */
+  if(!prueba)pedidoGuardar({n:pedidoLeer().n,f:new Date().toISOString()}); /* ya respondió al teléfono: el permiso deja de estar pendiente */
   if(r.p==='granted'){const x=proximoAviso();
    fin('¡Listo! Tus avisos quedaron activados',(x?`Tu próximo aviso es a las ${hTx(x.h)}: ${esc(x.c.n.toLowerCase())}. `:'')+'Puedes elegir cuáles recibir y a qué hora en Avisos.');}
   else fin('Tus avisos quedaron apagados','Tu teléfono no dio permiso. Si cambias de idea, entra a Avisos: ahí está el paso a paso para activarlos.');
@@ -1626,9 +1652,10 @@ function pedirAvisos(prueba){
 }
 /* Espera a que no haya otra ventana abierta (elegir bacteria, tutorial del inicio) antes de ofrecerlo */
 async function avisosAuto(){
- if(ESTANDAR&&SOPORTA&&'PushManager' in window&&!SIN_SERVIDOR&&Notification.permission==='granted'&&!conServidor()){
+ pintarBanda();
+ if(puedeAvisar()&&Notification.permission==='granted'&&!conServidor()){
   try{const reg=await regSW();if(reg){await suscribir(reg);try{localStorage.setItem('nut-push-srv','1')}catch(_){}await syncPush();estadoAvisos()}}catch(_){}
-  return;
+  pintarBanda();return;
  }
  if(!tocaPedir())return;
  let libre=0;const t=setInterval(()=>{if(ocupada()){libre=0;return}if(++libre>=2){clearInterval(t);if(tocaPedir())pedirAvisos(false)}},1500);
