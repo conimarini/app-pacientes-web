@@ -226,8 +226,11 @@ const css=`
 .mascPista svg{width:13px;height:13px;flex:none}
 .mascPista[hidden],.mascFlota.mHabla .mascPista,.mascFlota.mArrastra .mascPista{display:none}
 .mascFlota[data-masc-l=i] .mascPista{right:auto;left:0}
-/* Lacto flota sin el resplandor verde: con su cuerpo verde se veía como un círculo encima del texto */
-.mascFlota[data-masc-t=lacto] .mAura{display:none}
+/* Brillo con color que contrasta con cada bacteria (y deja leer el texto de abajo): Bifi morada → brillo verde; Lacto verde y Akki celeste → brillo lila */
+.mascFlota[data-masc-t=bifi] .mAura{background:radial-gradient(closest-side,rgba(126,224,168,.7),rgba(126,224,168,.32) 58%,rgba(126,224,168,0))}
+.mascFlota[data-masc-t=lacto] .mAura,.mascFlota[data-masc-t=akki] .mAura{background:radial-gradient(closest-side,rgba(196,150,236,.72),rgba(214,180,242,.34) 58%,rgba(214,180,242,0))}
+.mascFlota[data-masc-t=bifi][data-masc-e=radiante] .mAura{background:radial-gradient(closest-side,rgba(126,224,168,.9),rgba(126,224,168,.45) 55%,rgba(126,224,168,0))}
+.mascFlota[data-masc-t=lacto][data-masc-e=radiante] .mAura,.mascFlota[data-masc-t=akki][data-masc-e=radiante] .mAura{background:radial-gradient(closest-side,rgba(186,132,232,.9),rgba(214,180,242,.48) 55%,rgba(214,180,242,0))}
 .mascFlota.mSuelta{transition:transform .35s cubic-bezier(.2,.8,.3,1)}
 .mascFlota.mArrastra{cursor:grabbing}
 .mascFlota>button{width:100%;height:100%;display:grid;place-items:center;border-radius:28px;background:transparent;padding:0}
@@ -266,6 +269,7 @@ const css=`
 .mascVista header i{font-size:14px;color:var(--mut)}
 .mvFig{position:relative;width:min(250px,64vw);aspect-ratio:120/136;margin:6px auto 0;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mvFig .mAura{position:absolute;inset:-6% -14% -4%;border-radius:50%;background:radial-gradient(closest-side,rgba(126,224,168,.75),rgba(214,180,242,.5) 58%,rgba(214,180,242,0))}
+.mvFig[data-masc-t=lacto] .mAura,.mvFig[data-masc-t=akki] .mAura{background:radial-gradient(closest-side,rgba(196,150,236,.75),rgba(214,180,242,.4) 58%,rgba(214,180,242,0))}
 .mvFig[data-masc-e=decaido] .mAura,.mvFig[data-masc-e=triste] .mAura,.mvFig[data-masc-e=nublado] .mAura{background:radial-gradient(closest-side,rgba(190,200,196,.6),rgba(190,200,196,.25) 58%,rgba(190,200,196,0))}
 .mvFig svg{position:relative;width:100%;height:100%;overflow:visible}
 .mvFig.entra{animation:mvEntra .5s cubic-bezier(.2,.8,.3,1)}
@@ -496,7 +500,7 @@ function pintarVista(){
  if(!vista||!tipo)return;
  const P=PERS[tipo],e=animo(ultimo.p,ultimo.hist,ultimo.hoy),p=Math.min(100,ultimo.p);
  const fig=vista.querySelector('.mvFig'),k=tipo+':'+e;
- fig.dataset.mascE=e;if(fig.dataset.mascK!==k){fig.querySelector('.mvSvg').innerHTML=svg(tipo,e);fig.dataset.mascK=k}
+ fig.dataset.mascE=e;fig.dataset.mascT=tipo;if(fig.dataset.mascK!==k){fig.querySelector('.mvSvg').innerHTML=svg(tipo,e);fig.dataset.mascK=k}
  vista.querySelector('header small').textContent='Te acompaña';
  vista.querySelector('header h2').textContent=P.n;vista.querySelector('header i').textContent=P.sci;
  vista.querySelector('.mvEstado').textContent=EST_N[e];vista.querySelector('.mvRazon').textContent=razon(e,ultimo.p);
