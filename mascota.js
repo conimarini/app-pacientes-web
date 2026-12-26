@@ -198,21 +198,28 @@ function animo(p,hist,hoyK){
 }
 
 /* ===== Sonido propio, muy suave, solo si los sonidos están encendidos ===== */
-let ac=null,sal=null;
+let ac=null,sal=null,acRenovar=false,musicaViva=false;
+/* iPhone puede dejar el audio en pausa o cortado ("interrupted"), o mudo al volver desde segundo plano: se reanuda en cualquier estado
+   y, al volver a la app, se crea uno nuevo con el próximo toque (salvo mientras suena la música de elegir bacteria) */
+function reanudar(c){if(c&&c.state!=='running'&&c.state!=='closed'){try{const r=c.resume();if(r&&r.catch)r.catch(()=>{})}catch(_){}}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&ac)acRenovar=true});
+addEventListener('pagehide',()=>{if(ac)acRenovar=true});
 const ajus=()=>{try{return window.NUT_SENT?window.NUT_SENT.ajustes():{son:false,vib:false,mov:true}}catch(_){return {son:false,vib:false,mov:true}}};
 function nota(f,t,dur,vol,a){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(f,t);if(a)o.frequency.exponentialRampToValueAtTime(a,t+dur*.6);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(sal);o.start(t);o.stop(t+dur+.05)}
 function sonido(k){
  if(!ajus().son)return;
  try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   if(!ac){ac=new AC();sal=ac.createGain();sal.gain.value=.5;sal.connect(ac.destination)}
-  if(ac.state==='suspended')ac.resume();const t=ac.currentTime+.02;
+  reanudar(ac);const t=ac.currentTime+.02;
   if(k==='despierta'){nota(523.3,t,.22,.05,1046.5);nota(1318.5,t+.18,.35,.04);nota(1760,t+.3,.5,.03)}
   else if(k==='hola'){nota(880,t,.1,.04,1100);nota(1318.5,t+.11,.14,.035,1500)}
  }catch(_){}
 }
 /* El primer toque en cualquier parte de la app deja el sonido habilitado (regla de iPhone y Chrome) */
-function desbloquearAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!ac){ac=new AC();sal=ac.createGain();sal.gain.value=.5;sal.connect(ac.destination)}
- if(ac.state!=='running'){ac.resume();/* iPhone: un sonido mudo dentro del toque deja el audio habilitado */const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}}catch(_){}}
+function desbloquearAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ if(ac&&(acRenovar||ac.state==='closed')&&!musicaViva){const v=ac;ac=null;sal=null;try{const r=v.close();if(r&&r.catch)r.catch(()=>{})}catch(_){}}
+ acRenovar=false;if(!ac){ac=new AC();sal=ac.createGain();sal.gain.value=.5;sal.connect(ac.destination)}
+ if(ac.state!=='running'){reanudar(ac);/* iPhone: un sonido mudo dentro del toque deja el audio habilitado */const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}}catch(_){}}
 ['pointerdown','pointerup','touchend','click','keydown'].forEach(ev=>addEventListener(ev,desbloquearAudio,true));
 const vibra=p=>{if(ajus().vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(_){}};
 const quieto=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||ajus().mov===false;
@@ -509,7 +516,7 @@ function corazones(fig,n=4){
 }
 function risa(){
  if(!ajus().son)return;
- try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!ac){ac=new AC();sal=ac.createGain();sal.gain.value=.5;sal.connect(ac.destination)}if(ac.state==='suspended')ac.resume();
+ try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!ac){ac=new AC();sal=ac.createGain();sal.gain.value=.5;sal.connect(ac.destination)}reanudar(ac);
   const t=ac.currentTime+.02;[0,.09,.18,.27].forEach((d,i)=>nota(1046.5*Math.pow(1.122,i),t+d,.11,.035,1200*Math.pow(1.122,i)))}catch(_){}
 }
 function abrirVista(){
@@ -572,6 +579,7 @@ const bajar=u=>typeof fetch==='function'?fetch(u).then(r=>r.ok?r.arrayBuffer():n
 function decodificar(ab){return ab?new Promise((ok,no)=>ac.decodeAudioData(ab.slice(0),ok,no)).catch(()=>null):Promise.resolve(null)}
 function musicaEleccion(h){
  let on=ajus().son!==false,op='b',cerrada=false,sesion=null,elegida=null;
+ musicaViva=true;
  const btn=h.querySelector('#mascMus');
  const pintarBtn=()=>{btn.setAttribute('aria-pressed',on);btn.setAttribute('aria-label',on?'Silenciar la música':'Activar la música');btn.innerHTML=icoMus(on)};
  pintarBtn();
@@ -583,7 +591,7 @@ function musicaEleccion(h){
  function iniciar(){
   if(sesion||cerrada||!on)return;
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-  try{if(!ac){ac=new AC();sal=ac.createGain();sal.gain.value=.5;sal.connect(ac.destination)}if(ac.state==='suspended')ac.resume()}catch(_){return}
+  try{if(!ac){ac=new AC();sal=ac.createGain();sal.gain.value=.5;sal.connect(ac.destination)}reanudar(ac)}catch(_){return}
   const cual=MUS[op],ses={op,cual,master:ac.createGain(),fuentes:[],capas:{},t0:null};sesion=ses;
   ses.master.gain.value=.0001;ses.master.connect(ac.destination);
   pedir(cual.base).then(decodificar).then(buf=>{
@@ -623,7 +631,7 @@ function musicaEleccion(h){
   elegir(k){elegida=k;abrirCapa(k)},
   /* el toque de "Comenzar" deja sonar la música también en iPhone */
   comenzar(){desbloquearAudio();if(!sesion)iniciar();else if(on)fundir(sesion.master,MUS_VOL,1)},
-  parar(){cerrada=true;document.removeEventListener('visibilitychange',vis);const ses=sesion;if(!ses)return;
+  parar(){cerrada=true;musicaViva=false;document.removeEventListener('visibilitychange',vis);const ses=sesion;if(!ses)return;
    if(on&&ses.cual.final)pedir(ses.cual.final).then(decodificar).then(b=>{if(!b)return;const g=ac.createGain();g.gain.value=MUS_VOL*1.1;g.connect(ac.destination);const s2=ac.createBufferSource();s2.buffer=b;s2.connect(g);s2.start()});
    cortar(ses,ses.cual.final?.9:1.2)}
  };

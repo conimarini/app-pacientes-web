@@ -171,10 +171,25 @@ function audio(){
   salida=ctx.createGain();salida.gain.value=volGain();salida.connect(comp);comp.connect(lim);lim.connect(ctx.destination);
   const b=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;ruido=b;
  }
- if(ctx.state==='suspended')ctx.resume();
+ reanudar(ctx);
  if(crudos[AGUA])decodificar(AGUA);
  return ctx;
 }
+/* iPhone deja el audio en pausa ("suspended") o cortado ("interrupted") tras una llamada, otra app con sonido,
+   Siri o la pantalla bloqueada; a veces queda "running" pero mudo al volver desde segundo plano. Por eso:
+   se reanuda en cualquier estado que no sea "running", y al volver a la app se crea un audio nuevo con el próximo toque. */
+function reanudar(c){if(c&&c.state!=='running'&&c.state!=='closed'){try{const r=c.resume();if(r&&r.catch)r.catch(()=>{})}catch(_){}}}
+let renovar=false;
+function revivir(){
+ if(!cfg.son)return;
+ if(ctx&&(renovar||ctx.state==='closed')){const v=ctx;ctx=null;salida=null;try{const r=v.close();if(r&&r.catch)r.catch(()=>{})}catch(_){}for(const k in MUESTRAS)delete MUESTRAS[k];for(const k in listas)delete listas[k]}
+ renovar=false;precargar();const c=audio();if(!c)return;
+ /* un sonido mudo dentro del toque deja el audio habilitado en iPhone */
+ if(c.state!=='running'){try{const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0)}catch(_){}}
+}
+const alSalir=()=>{if(ctx)renovar=true};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')alSalir()});
+addEventListener('pagehide',alSalir);addEventListener('pageshow',e=>{if(e.persisted)alSalir()});
 /* campana delicada: fundamental + parcial alto muy leve */
 function campana(f,t,dur,vol,glide){
  (f>900?[[.5,.4],[1,1],[2.76,.16],[5.4,.04]]:[[1,1],[2,.25],[2.76,.12]]).forEach(([m,v])=>{
@@ -368,9 +383,9 @@ function montarAjustes(){
 }
 const montar=()=>{montarAjustes();montarExtras()};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',montar);else montar();
-/* El sonido se habilita con el primer toque (requisito de iPhone y Android) */
-const desbloquear=()=>{if(cfg.son){precargar();audio()}removeEventListener('pointerdown',desbloquear,true);removeEventListener('touchend',desbloquear,true)};
-addEventListener('pointerdown',desbloquear,true);addEventListener('touchend',desbloquear,true);
+/* El sonido se habilita con un toque (requisito de iPhone y Android). Se revisa en cada toque, no solo el primero,
+   para que vuelva solo si iPhone lo cortó mientras la app estaba abierta o en segundo plano */
+['pointerdown','pointerup','touchend','click','keydown'].forEach(ev=>addEventListener(ev,revivir,true));
 
 /* ===== API para la app ===== */
 const api={
