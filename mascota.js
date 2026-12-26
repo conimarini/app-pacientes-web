@@ -305,6 +305,10 @@ const css=`
 .mascHoja[hidden]{display:none}
 .mascHoja>div{background:var(--card);color:var(--ink);width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:26px 26px 0 0;padding:20px 16px calc(22px + env(safe-area-inset-bottom))}
 .mascBienv>div{text-align:center;position:relative;animation:mHojaSube .45s cubic-bezier(.2,.8,.3,1)}
+.mascToca{position:absolute;left:12px;top:10px;transform-origin:left center;z-index:2;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:7px 14px;border-radius:999px;background:var(--acc);color:#fff;font:700 13px Outfit,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.18);animation:mascLate 1.6s ease-in-out infinite}
+.mascToca[hidden]{display:none}
+.mascToca svg{width:15px;height:15px}
+@keyframes mascLate{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 .mascMus{position:absolute;top:10px;right:10px;min-width:44px;height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--acc);display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
 .mascMus[aria-pressed=false]{color:var(--mut)}
 .mascBienv h2{margin-top:30px!important}
@@ -675,6 +679,15 @@ function musicaEleccion(h){
  const vis=()=>{if(!sesion)return;if(document.visibilityState==='hidden')fundir(sesion.master,.0001,.2);else if(on)fundir(sesion.master,MUS_VOL,1)};
  document.addEventListener('visibilitychange',vis);
  iniciar(); /* intenta partir altiro; si el teléfono aún no deja sonar, queda lista y parte con el primer toque */
+ /* iPhone (y Android sin un toque previo) no deja sonar nada hasta que la persona toca la pantalla:
+    se muestra una invitación que se va apenas la música suena; cualquier toque en la pantalla la hace partir */
+ const toca=h.querySelector('#mascToca');
+ const sonando=()=>ac&&ac.state==='running';
+ const revisar=()=>{if(toca)toca.hidden=!on||cerrada||sonando()};
+ setTimeout(revisar,450);
+ if(ac&&ac.addEventListener)ac.addEventListener('statechange',revisar);
+ ['pointerup','touchend','click','keydown'].forEach(ev=>h.addEventListener(ev,()=>{desbloquearAudio();if(ac&&ac.addEventListener&&!revisar.ok){ac.addEventListener('statechange',revisar);revisar.ok=1}setTimeout(revisar,150)}));
+ if(toca)toca.addEventListener('click',()=>{desbloquearAudio();if(!sesion)iniciar();else if(on)fundir(sesion.master,MUS_VOL,1)});
  return {
   elegir(k){elegida=k;abrirCapa(k)},
   /* el toque de "Comenzar" deja sonar la música también en iPhone */
@@ -692,6 +705,7 @@ function bienvenida(){
  if(ajus().mov===false)h.classList.add('mQuieto');
  h.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="mascBT">
  <button type="button" class="mascMus" id="mascMus"></button>
+ <button type="button" class="mascToca" id="mascToca" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Toca para escuchar la música</button>
  <div class="mascInicio" id="mascInicio">
   <div class="mascTrio" aria-hidden="true">${Object.keys(PERS).map(k=>svg(k,'feliz')).join('')}</div>
   <h2>Te damos la bienvenida</h2>
@@ -834,7 +848,7 @@ function actualizar(info){
  }
  prev=e;
 }
-window.NUT_MASCOTA={actualizar,dibujo:svg,estado:()=>animo(ultimo.p,ultimo.hist,ultimo.hoy),tipo:()=>tipo};
+window.NUT_MASCOTA={actualizar,dibujo:svg,guia:alCerrar=>guiaInicio(alCerrar),estado:()=>animo(ultimo.p,ultimo.hist,ultimo.hoy),tipo:()=>tipo};
 /* Si la app ya pintó Hoy antes de que cargara este archivo */
 if(window.NUT_DIA)actualizar(window.NUT_DIA);
 })();
