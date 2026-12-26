@@ -1,6 +1,6 @@
 /* Service worker: funciona sin conexión y muestra los avisos */
-const CACHE='nut-v37';
-const BASE=['./','index.html','config.js','auth.js','ajustes.js','fotos.js','material.js','sentidos.js','mascota.js','premios.js','calculadora.js','compartir.js','icons/logo-marca.png','privacidad.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/badge-96.png'];
+const CACHE='nut-v36';
+const BASE=['./','index.html','config.js','auth.js','ajustes.js','fotos.js','material.js','sentidos.js','mascota.js','premios.js','calculadora.js','compartir.js','icons/logo-marca.png','icons/logo-pautapp-claro.png','icons/logo-pautapp-oscuro.png','privacidad.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/badge-96.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(BASE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

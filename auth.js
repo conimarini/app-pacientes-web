@@ -66,7 +66,7 @@ st.textContent=`#auth{position:fixed;inset:0;z-index:50;background:var(--bg);ove
 .cta.peligro{color:var(--bad)}`;
 document.head.appendChild(st);
 const A=document.createElement('div');A.id='auth';A.setAttribute('role','dialog');A.setAttribute('aria-modal','true');document.body.appendChild(A);
-const marca=`<div class="marca"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#0f6b3e" stroke-width="4"/><circle cx="20" cy="20" r="9" fill="none" stroke="#8e3fc4" stroke-width="4"/><circle cx="20" cy="20" r="3" fill="#8e3fc4"/></svg><span>PautApp · Constanza Marini</span></div>`;
+const marca=`<div class="marca"><picture><source srcset="icons/logo-pautapp-oscuro.png" media="(prefers-color-scheme: dark)"><img src="icons/logo-pautapp-claro.png" width="36" height="36" alt="" style="display:block"></picture><span>PautApp · Constanza Marini</span></div>`;
 const pantalla=h=>{A.hidden=false;A.innerHTML=`<div class="box">${marca}${h}</div>`;A.scrollTop=0};
 const q=s=>A.querySelector(s);
 const ocupado=(b,t)=>{b.disabled=!!t;if(t){b.dataset.t=b.textContent;b.textContent=t}else if(b.dataset.t)b.textContent=b.dataset.t};
