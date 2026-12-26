@@ -121,9 +121,9 @@ function bifi(e,s){
 }
 /* Lacto · Lactobacillus: bastón delgado que a menudo forma cadenitas */
 function lacto(e,s){
- const G=c=>gris(c,GRIS[e]),caida=(CAE[e]||[0,0])[1]*5;
+ const G=c=>gris(c,GRIS[e]);
+ /* solo el personaje, sin el segmento de cadenita al lado (pedido de Constanza) */
  return `<g class="mCuerpo">
-  <g class="mCadena" transform="rotate(${34+caida} 82 92)"><rect x="76" y="86" width="18" height="34" rx="9" fill="${G('#c5e89a')}" stroke="${G('#8cc63f')}" stroke-width="2"/><ellipse cx="81" cy="96" rx="2.2" ry="5" fill="#fff" opacity=".4"/></g>
   ${pies(51,69,110,G('#4f8f12'))}
   ${brazos(e,40,80,G('#5f9e1a'))}
   <rect x="40" y="18" width="40" height="92" rx="20" fill="url(#mLactoG${s})" stroke="${G('#5f9e1a')}" stroke-width="2"/>
@@ -222,10 +222,6 @@ const css=`
 /* Mascota flotante: sobre todas las pantallas, arrastrable, sin desenfoque de fondo (liviano en iPhone) */
 .mascFlota{position:fixed;z-index:14;width:78px;height:86px;left:0;top:0;transform:translate3d(var(--mx,0px),var(--my,0px),0);touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;cursor:grab}
 .mascFlota[hidden]{display:none}
-.mascPista{position:absolute;bottom:calc(100% - 2px);right:4px;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;padding:2px 7px;border-radius:999px;background:var(--card);color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line));font:700 10.5px/1.3 Outfit,sans-serif;opacity:.95}
-.mascPista svg{width:9px;height:9px;flex:none}
-.mascPista[hidden],.mascFlota.mHabla .mascPista,.mascFlota.mArrastra .mascPista{display:none}
-.mascFlota[data-masc-l=i] .mascPista{right:auto;left:4px}
 /* Brillo con color que contrasta con cada bacteria (y deja leer el texto de abajo): Bifi morada → brillo verde; Lacto verde y Akki celeste → brillo lila */
 .mascFlota[data-masc-t=bifi] .mAura{background:radial-gradient(closest-side,rgba(126,224,168,.7),rgba(126,224,168,.32) 58%,rgba(126,224,168,0))}
 .mascFlota[data-masc-t=lacto] .mAura,.mascFlota[data-masc-t=akki] .mAura{background:radial-gradient(closest-side,rgba(196,150,236,.72),rgba(214,180,242,.34) 58%,rgba(214,180,242,0))}
@@ -394,10 +390,6 @@ function guardarEleccion(k){
 /* ===== Estado y pintado ===== */
 let tipo=null; /* se lee al pintar, cuando ya se sabe si hay cuenta */
 let ultimo={p:0,hist:{},hoy:clave(new Date())},prev=null,flota=null,globo=null,hacerCarino=null;
-/* Pista chica «Hazme cariño»: solo los 2 primeros días desde que eligió su bacteria, para que aprenda */
-const INICIO_K=()=>perfilLocal()+':nut-masc-inicio';
-function diasDeUso(hoyK){try{let i=localStorage.getItem(INICIO_K());if(!i){i=hoyK;localStorage.setItem(INICIO_K(),i)}
- return Math.round((new Date(hoyK+'T12:00:00')-new Date(i+'T12:00:00'))/864e5)}catch(_){return 9}}
 const POS_K='nut-masc-pos'; /* dónde la dejó la paciente (en este teléfono) */
 const VISTO_K=()=>perfilLocal()+':nut-masc-visto'; /* último mensaje del día que ya vio */
 
@@ -435,7 +427,7 @@ function montar(){
  if(flota&&document.body.contains(flota))return flota;
  if(!document.getElementById('mascCss')){const s=document.createElement('style');s.id='mascCss';s.textContent=css;document.head.appendChild(s)}
  flota=document.createElement('div');flota.className='mascFlota';flota.id='mascFlota';flota.hidden=true;
- flota.innerHTML='<span class="mAura" aria-hidden="true"></span><button type="button" id="mascFig"></button><span class="mPunto" aria-hidden="true"></span><span class="mascPista" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2.1 0 3.6 1.2 4.6 2.7C12 6.2 13.5 5 15.6 5 19 5 21.1 8.4 19.6 11.8 17.5 16.4 12 21 12 21z" fill="currentColor"/></svg>Hazme cariño</span>';
+ flota.innerHTML='<span class="mAura" aria-hidden="true"></span><button type="button" id="mascFig"></button><span class="mPunto" aria-hidden="true"></span>';
  globo=document.createElement('div');globo.className='mascGlobo';globo.id='mascGlobo';globo.setAttribute('role','status');globo.setAttribute('aria-live','polite');
  flota.dataset.sxAjustes='1';globo.dataset.sxAjustes='1'; /* sus toques tienen su propio sonido */
  document.body.append(flota,globo);
@@ -451,7 +443,7 @@ function montar(){
    try{localStorage.setItem(POS_K,JSON.stringify({l,b}))}catch(_){}ubicar(true);vibra(6)}};
  flota.addEventListener('pointerup',soltar);flota.addEventListener('pointercancel',soltar);
  flota.addEventListener('click',e=>{if(mov){e.preventDefault();e.stopPropagation();mov=false;return}
-  const pista=!!e.target.closest('.mascPista');cerrarGlobo(true);abrirVista();if(pista&&hacerCarino)setTimeout(hacerCarino,280)},true);
+  cerrarGlobo(true);abrirVista()},true);
  globo.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('mCierra')){cerrarGlobo();return}
   if(b.dataset.mp==='animos'){cerrarGlobo();abrirTabla()}
@@ -475,7 +467,6 @@ function pintar(){
  if(!tipo)tipo=elegida();
  if(!tipo){flota.hidden=true;cerrarGlobo(true);bienvenida();return}
  const nuevo=flota.hidden;flota.hidden=false;if(nuevo)ubicar(false);
- const pi=flota.querySelector('.mascPista');if(pi)pi.hidden=diasDeUso(ultimo.hoy)>=2;
  const e=animo(ultimo.p,ultimo.hist,ultimo.hoy),P=PERS[tipo];
  flota.classList.toggle('mQuieto',ajus().mov===false);
  const fig=document.getElementById('mascFig'),k=tipo+':'+e;
