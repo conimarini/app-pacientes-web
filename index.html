@@ -463,6 +463,35 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .rec.ok i{background:var(--g)}
 .hrs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .hrs label{display:flex;align-items:center;gap:6px;background:var(--g2);border-radius:999px;padding:4px 12px;min-height:44px}
+/* Avisos de comida: nombre a la izquierda, hora siempre alineada a la derecha (también en iPhone) */
+.avc{margin-top:6px}
+.avc h5{margin:12px 0 2px;font:700 13px Figtree,sans-serif;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.avr{display:grid;grid-template-columns:minmax(42%,1fr) auto;align-items:center;column-gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.avr:first-of-type{border-top:0}
+.avr label{display:flex;align-items:center;gap:10px;min-height:44px;min-width:0}
+.avr input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--g)}
+.avr label span{min-width:0}.avr label b{display:block;font-weight:700}
+.avr small{display:block;font-size:13px;color:var(--mut);line-height:1.3}
+.avr small button{font:inherit;color:var(--gt);font-weight:700;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+.avr input[type=time]{justify-self:end;font:700 16px Figtree,sans-serif;color:var(--ink);background:var(--g2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-height:44px;width:7.2em;box-sizing:border-box;text-align:center}
+.avr input[type=time]::-webkit-date-and-time-value{text-align:center}
+.avr.off input[type=time]{opacity:.45}
+.avN{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:start;margin-top:10px;padding:10px 12px;border-radius:18px;background:var(--g2);border:1px solid var(--line)}
+.avN img{width:40px;height:40px;border-radius:50%}
+.avN b{display:block;font-size:15px}.avN span{display:block;font-size:14px;line-height:1.35;color:var(--mut)}
+/* Ventana para activar los avisos (al abrir la app desde la pantalla de inicio) */
+.avPide{position:fixed;inset:0;z-index:64;background:rgba(10,20,14,.62);display:flex;align-items:center;justify-content:center;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.avPc{width:100%;max-width:400px;background:var(--card);color:var(--ink);border-radius:26px;padding:22px 20px 16px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:avSube .4s cubic-bezier(.2,.8,.3,1)}
+.avPc h2{font:800 22px/1.2 Outfit,sans-serif;margin:8px 0 6px}
+.avPc p{margin:0 0 8px;font-size:15px;line-height:1.4;color:var(--mut)}
+.avPc p b{color:var(--ink)}
+.avPc .btn{width:100%;margin-top:8px;min-height:52px;font-size:17px}
+.avPc .btn2{width:100%;margin-top:8px;min-height:46px}
+.avPn{font-size:14px!important}
+.avPf{width:96px;height:108px;margin:-4px auto 0}.avPf svg{width:100%;height:100%;overflow:visible}
+.avPi{width:64px;height:64px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 14%,var(--card));color:var(--acc)}
+@keyframes avSube{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+:root[data-sx-quieto] .avPc{animation:none}
 </style>
 <div class="card hero"><h2 style="font-size:26px">Recordatorios</h2><p class="mut" id="recSub"></p><div id="recs"></div></div>
 <style>.cont{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px}
@@ -493,7 +522,9 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
   <li>Si no te llegan: ve a <b>Ajustes › Notificaciones</b>, busca la app y activa <b>Permitir notificaciones</b>.</li>
  </ol></details>
 </div>
-<div class="card"><h3>Avisos activos</h3><p class="mut">Elige qué avisos quieres recibir. El domingo a las 19:00 te recordamos tus metas de la semana.</p><h4 style="margin-top:12px">Comidas</h4><div class="hrs" id="hrs"></div><div id="hrs2"></div>
+<div class="card" id="avPrueba" hidden><h3>Así se les piden los avisos</h3><p class="mut">Solo en la vista de prueba. Cuando la paciente abre la app desde el ícono de su pantalla de inicio, su bacteria le ofrece activar los avisos con un solo botón.</p><button class="btn2" id="avPver" type="button" style="width:100%;margin-top:10px">Ver la ventana</button>
+ <h4 style="margin-top:16px">Así se ven sus avisos</h4><p class="mut" style="font-size:14px;margin:4px 0 0">Los escribe la bacteria que eligió la paciente. En Android sale su dibujo; en iPhone sale el ícono de PautApp.</p><div id="avMuestra"></div></div>
+<div class="card"><h3>Avisos activos</h3><p class="mut">Elige qué avisos quieres recibir. El domingo a las 19:00 te recordamos tus metas de la semana.</p><h4 style="margin-top:12px">Comidas</h4><p class="mut" style="margin:4px 0 0;font-size:14px">A la hora de cada comida te recordamos registrarla. Si ya la registraste, no te llega. Puedes cambiar la hora si comes a otra.</p><div class="avc" id="hrs"></div><div id="hrs2"></div>
  <h3 style="margin-top:16px">También en tu calendario</h3>
  <p class="mut">Si prefieres, descarga tus avisos y ábrelos: se agregan a tu calendario (iPhone o Android) y te suenan a la hora de cada comida marcada, de tus suplementos y el domingo para revisar tus metas. Duran 4 semanas. El aviso de agua llega solo como aviso del teléfono, porque depende de lo que registres.</p>
  <button class="btn" id="icsBtn" type="button" style="width:100%">Agregar avisos a mi calendario</button>
@@ -693,7 +724,8 @@ const SUP=PERF.sup||[
  {id:'pro',n:'Proteína whey',d:'25 g al día · 1 scoop',h:'Post entrenamiento, desayuno o antes de dormir. Opcional.',o:true}
 ];
 const HRS=COM.map(c=>c.h);
-const hrsK=()=>{const i=distAct().i;return i?'nut-hrs2-t'+(i+1):'nut-hrs2'}; /* los avisos elegidos se guardan por distribución */
+const hrsKDe=d=>d&&d.i?'nut-hrs2-t'+(d.i+1):'nut-hrs2';
+const hrsK=()=>hrsKDe(distAct()); /* los avisos elegidos se guardan por distribución */
 /* Avisos de suplementos y agua: los define Constanza; la paciente puede apagar los que no quiera */
 const supCfg=s=>AJN?AJN.supDe(AJ,s):{horas:s.o?[]:['21:30'],dias:[1,2,3,4,5,6,7]};
 const hTx=h=>h.replace(/^0(\d)/,'$1');
@@ -792,6 +824,7 @@ if(!sem||sem.l!==lunes())sem={l:lunes(),d:{},v:[]};
 let evals=load('nut-inbody2',PERF.inbody||EJ);
 let hrs=load(hrsK(),HRS);
 let avOff=load('nut-av-off',[]);if(!Array.isArray(avOff))avOff=[];
+let avHora=load('nut-av-hora',{});if(!avHora||typeof avHora!=='object'||Array.isArray(avHora))avHora={}; /* hora propia del aviso de cada comida (si la paciente la cambió) */
 let varSel='peso',segSel='m';
 
 const $=id=>document.getElementById(id);
@@ -1222,7 +1255,10 @@ function renderRec(){
  const p=pendientes();
  $('recSub').textContent=p.length?'Lo que se te ha atrasado hoy:':'Vas al día con tu pauta.';
  $('recs').innerHTML=p.length?p.map(x=>`<div class="rec"><i></i><div>${esc(x)}</div></div>`).join(''):'<div class="rec ok"><i></i><div><b>Nada atrasado por ahora.</b></div></div>';
- $('hrs').innerHTML=COM.map(c=>`<label><input type="checkbox" data-h="${c.h}" ${hrs.includes(c.h)?'checked':''}> ${c.n} ${c.h}</label>`).join('');
+ const AVD=distsAviso();
+ $('hrs').innerHTML=AVD.map(({d,dias},di)=>{const sel=hrsDe(d);
+  return `${AVD.length>1?`<h5>${esc((d.n||'Distribución '+(di+1))+(dias&&AJN?' · '+AJN.cuandoDias(dias):''))}</h5>`:''}${comDe(d).map(c=>{const on=sel.includes(c.h),h=horaAv(c),pr=h!==c.h;
+   return `<div class="avr${on?'':' off'}"><label><input type="checkbox" data-h="${esc(c.h)}" data-hd="${di}" ${on?'checked':''}><span><b>${esc(c.n)}</b><small>${pr?`Tu pauta dice ${hTx(c.h)}. <button type="button" data-hreset="${esc(c.id)}">Volver a esa hora</button>`:c.hs?'Pauta: '+esc(c.hs):'Hora de tu pauta'}</small></span></label><input type="time" data-ht="${esc(c.id)}" value="${esc(h)}" aria-label="Hora del aviso de ${esc(c.n)}"${on?'':' disabled'}></div>`}).join('')}`}).join('');
  const otros=[];
  if(AJ.agua.activo)otros.push(`<label><input type="checkbox" data-av="agua" ${avOff.includes('agua')?'':'checked'}> Agua: si pasan ${AJ.agua.horas} h sin registrar</label>`);
  SUP.forEach(s=>{const c=supCfg(s);if(c.horas.length)otros.push(`<label><input type="checkbox" data-av="sup:${esc(s.id)}" ${avOff.includes('sup:'+s.id)?'':'checked'}> ${esc(s.n)} · ${esc(AJN?AJN.cuandoSup(c).toLowerCase():c.horas.join(', '))}</label>`)});
@@ -1234,8 +1270,9 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.form)return;
  const g=()=>{save('nut-dia3',dia);renderHoy()};
  if(b.dataset.undo){return}
- else if(b.dataset.k){const c=COM.find(x=>b.dataset.k.startsWith(x.id)),was=completa(c);dia.k[b.dataset.k]=!dia.k[b.dataset.k];g();if(!was&&completa(c)&&pAnt<100){toast('¡Bien! '+c.n+' completo');SX('logro',`#comidas>.meal:nth-child(${COM.indexOf(c)+1}) .hr`)}}
- else if(b.dataset.todo){const c=COM.find(x=>x.id===b.dataset.todo),prev=JSON.stringify(dia.k);c.it.forEach((_,i)=>dia.k[c.id+i]=true);g();if(pAnt<100){toast('¡Bien! '+c.n+' completo',()=>{dia.k=JSON.parse(prev);g()});SX('logro',`#comidas>.meal:nth-child(${COM.indexOf(c)+1}) .hr`)}}
+ else if(b.dataset.hreset){delete avHora[b.dataset.hreset];save('nut-av-hora',avHora);toast('Aviso a la hora de tu pauta');renderRec();syncPush()}
+ else if(b.dataset.k){const c=COM.find(x=>b.dataset.k.startsWith(x.id)),was=completa(c);dia.k[b.dataset.k]=!dia.k[b.dataset.k];g();syncEstado();if(!was&&completa(c)&&pAnt<100){toast('¡Bien! '+c.n+' completo');SX('logro',`#comidas>.meal:nth-child(${COM.indexOf(c)+1}) .hr`)}}
+ else if(b.dataset.todo){const c=COM.find(x=>x.id===b.dataset.todo),prev=JSON.stringify(dia.k);c.it.forEach((_,i)=>dia.k[c.id+i]=true);g();syncEstado();if(pAnt<100){toast('¡Bien! '+c.n+' completo',()=>{dia.k=JSON.parse(prev);g();syncEstado()});SX('logro',`#comidas>.meal:nth-child(${COM.indexOf(c)+1}) .hr`)}}
  else if(b.dataset.turno!=null){cambiarTurno(+b.dataset.turno)}
  else if(b.dataset.a!=null){const i=+b.dataset.a,antes=dia.agua,okAntes=aguaOk();dia.agua=dia.agua===i+1?i:i+1;if(dia.agua>antes)dia.at=hmAhora();g();syncEstado();if(!okAntes&&aguaOk()&&pAnt<100){toast('¡Meta de agua cumplida!');SX('logro','#bot')}}
  else if(b.id==='tSi'||b.id==='tNo'){dia.ent=b.id==='tSi';entHoy(dia.ent);g()}
@@ -1247,7 +1284,8 @@ document.addEventListener('click',e=>{
  else if(b.dataset.seg){segSel=b.dataset.seg;renderSeg()}
  else if(b.dataset.v){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.vista').forEach(s=>s.hidden=s.id!=='v-'+b.dataset.v);if(b.dataset.v==='prog')draw();window.scrollTo(0,0)}
 });
-document.addEventListener('change',e=>{const c=e.target;if(c.dataset.h){hrs=c.checked?[...hrs,c.dataset.h]:hrs.filter(x=>x!==c.dataset.h);save(hrsK(),hrs);toast('Aviso actualizado');syncPush()}
+document.addEventListener('change',e=>{const c=e.target;if(c.dataset.h){const d=(distsAviso()[+c.dataset.hd]||{d:distAct()}).d,act=d===distAct();let l=hrsDe(d).filter(x=>x!==c.dataset.h);if(c.checked)l.push(c.dataset.h);save(hrsKDe(d),l);if(act)hrs=l;toast('Aviso actualizado');renderRec();syncPush()}
+ else if(c.dataset.ht){const cm=DISTS.flatMap(comDe).find(x=>x.id===c.dataset.ht),v=c.value;if(!cm)return;if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)){c.value=horaAv(cm);return}if(v===cm.h)delete avHora[cm.id];else avHora[cm.id]=v;save('nut-av-hora',avHora);toast('Aviso a las '+hTx(v));renderRec();syncPush()}
  else if(c.dataset.av){avOff=c.checked?avOff.filter(x=>x!==c.dataset.av):[...avOff,c.dataset.av];save('nut-av-off',avOff);toast('Aviso actualizado');renderHoy();syncPush()}});
 $('fVerd').addEventListener('submit',e=>{e.preventDefault();const v=$('iVerd').value.trim();if(!v)return;$('iVerd').value='';verdAdd(v[0].toUpperCase()+v.slice(1))});
 
@@ -1348,8 +1386,11 @@ function icsTxt(){
  const esc2=t=>String(t).replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
  const ev=(uid,start,rule,sum,desc)=>['BEGIN:VEVENT','UID:'+uid+'-'+PID+'@nutricionmetabolica.cl','DTSTAMP:'+stamp,'DTSTART:'+start,'DURATION:PT15M','RRULE:'+rule,'SUMMARY:'+esc2(sum),'DESCRIPTION:'+esc2(desc),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc2(sum),'TRIGGER:PT0M','END:VALARM','END:VEVENT'];
  let L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Nutricion Metabolica//App pacientes//ES','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Mi pauta · Constanza Marini'];
- COM.filter(c=>hrs.includes(c.h)).forEach(c=>{const [h,m]=c.h.split(':');L=L.concat(ev('com-'+c.id,ymd(d0)+'T'+h+m+'00','FREQ=DAILY;COUNT=28',`${c.n}: ${c.it.map(([g,n,t])=>por(n)+' '+(t||G[g].n)).join(', ')}`,'Ejemplo: '+c.ej.join(' · ')+'\nMárcalo en tu app.'))});
  const BD=['MO','TU','WE','TH','FR','SA','SU'];
+ comidasAviso().forEach(({c,dias})=>{const [h,m]=horaAv(c).split(':'),a=avisoComida(c),d1=new Date(d0);
+  if(dias&&dias.length<7)while(!dias.includes(d1.getDay()===0?7:d1.getDay()))d1.setDate(d1.getDate()+1);
+  const rule=!dias||dias.length===7?'FREQ=DAILY;COUNT=28':'FREQ=WEEKLY;BYDAY='+dias.map(x=>BD[x-1]).join(',')+';COUNT='+(4*dias.length);
+  L=L.concat(ev('com-'+c.id,ymd(d1)+'T'+h+m+'00',rule,a.title[0].toUpperCase()+a.title.slice(1),a.body+(c.ej&&c.ej.length?'\nEjemplo: '+c.ej.join(' · '):'')))});
  supGrupos().forEach((g,gi)=>{const [h,m]=g.t.split(':'),d1=new Date(d0);while(!g.dias.includes(d1.getDay()===0?7:d1.getDay()))d1.setDate(d1.getDate()+1);
   const rule=g.dias.length===7?'FREQ=DAILY;COUNT=28':'FREQ=WEEKLY;BYDAY='+g.dias.map(x=>BD[x-1]).join(',')+';COUNT='+(4*g.dias.length);
   L=L.concat(ev('sup'+gi+'-'+h+m,ymd(d1)+'T'+h+m+'00',rule,g.s.length>1?'Suplementos: '+g.s.map(s=>s.n).join(', '):g.s[0].n,g.s.map(s=>s.n+': '+s.d).join('\n')))});
@@ -1383,15 +1424,101 @@ function supGrupos(){
  SUP.forEach(s=>{if(avOff.includes('sup:'+s.id))return;const c=supCfg(s);c.horas.forEach(h=>{const k=h+'|'+c.dias.join('');(g[k]=g[k]||{t:h,dias:c.dias,s:[]}).s.push(s)})});
  return Object.values(g).sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:0);
 }
+/* ===== Avisos a la hora de cada comida ===== */
+/* Qué distribuciones avisan y qué días: si Constanza les puso días (semana / fin de semana), cada una avisa sus días;
+   si no, avisa la que la paciente eligió (turno AM o PM), todos los días. */
+const comDe=d=>d&&d.com&&d.com.length?d.com:PERF.com||[];
+function distsAviso(){
+ const cur=distAct();
+ if(!TURNOS||!TURNOS.some(d=>d.dias.length))return [{d:cur,dias:null}];
+ const L=TURNOS.filter(d=>d.dias.length).map(d=>({d,dias:d.dias}));
+ if(!cur.dias.length){const libres=[1,2,3,4,5,6,7].filter(x=>!L.some(e=>e.dias.includes(x)));if(libres.length)L.push({d:cur,dias:libres})}
+ return L;
+}
+const hrsDe=d=>d===distAct()?hrs:load(hrsKDe(d),comDe(d).map(c=>c.h));
+const horaAv=c=>avHora[c.id]||c.h;
+/* «Recuerda que ya es hora de desayunar», «… de almorzar», «… de tu snack» */
+function horaDe(c){
+ const n=String(c.n||'').trim(),l=n.toLowerCase();
+ if(/once/.test(l)&&/cena/.test(l))return 'tu once o cena';
+ if(/^desayuno/.test(l))return 'desayunar';
+ if(/^almuerzo/.test(l))return 'almorzar';
+ if(/^cena/.test(l))return 'cenar';
+ if(/^once/.test(l))return 'tomar once';
+ return 'tu '+(l||'comida');
+}
+/* ===== Los avisos los escribe la mascota que eligió la paciente (Bifi, Lacto o Akki), como si le hablara =====
+   Bifi: alegre y con energía. Lacto: tranquila y cercana. Akki: protectora y cariñosa.
+   Sin mascota elegida, los avisos van con el texto neutro de la app. */
+const VOZ={
+ bifi:{n:'Bifi',
+  comida:q=>[`¡Hora de ${q}!`,`Ya me dio hambre. Es hora de ${q}: cuando comas, regístralo en tu app y me lleno de energía.`],
+  agua:h=>['¿Un vasito de agua?',`Llevas ${h} sin registrar agua y me estoy secando. Toma un vaso y márcalo en tu app.`],
+  sup:(t,l)=>[`¡${t}!`,`No se te olvide: ${l}. Márcalo en tu app y seguimos con todo.`],
+  metas:m=>['¡Revisemos tu semana!',`Quiero ver todo lo que lograste. Marca los días que cumpliste: ${m}.`],
+  prueba:['¡Hola, soy Bifi!','Así te voy a ir a buscar para tus comidas, tu agua y tus suplementos.'],
+  mat:'Te traigo algo nuevo'},
+ lacto:{n:'Lacto',
+  comida:q=>[`Hora de ${q}`,`Ya es hora de ${q}. Con calma: cuando comas, regístralo en tu app y seguimos juntos.`],
+  agua:h=>['Una pausa para el agua',`Pasaron ${h} sin que registres agua. Tomemos un vaso y lo marcas en tu app.`],
+  sup:(t,l)=>[t,`Es el momento de ${l}. Márcalo en tu app cuando lo tomes.`],
+  metas:m=>['¿Cómo te fue esta semana?',`Revisemos tus metas: ${m}. Marca los días que cumpliste.`],
+  prueba:['Hola, soy Lacto','Así te voy a ir a buscar, a la hora de cada cosa de tu pauta.'],
+  mat:'Te dejé algo nuevo'},
+ akki:{n:'Akki',
+  comida:q=>[`Es hora de ${q}`,`Te cuido desde adentro y vengo a recordarte que ya es hora de ${q}. Regístralo en tu app cuando comas.`],
+  agua:h=>['Hora de un vaso de agua',`Llevas ${h} sin registrar agua. Un vaso me ayuda a cuidarte; márcalo en tu app.`],
+  sup:(t,l)=>[t,`Vengo a recordarte ${l}. Márcalo en tu app cuando lo tomes.`],
+  metas:m=>['Revisemos tu semana',`Me encanta ver tu esfuerzo. Marca los días que cumpliste: ${m}.`],
+  prueba:['Hola, soy Akki','Así te voy a ir a buscar para cuidarte a la hora de tu pauta.'],
+  mat:'Material nuevo para ti'}
+};
+const voz=()=>{const M=window.NUT_MASCOTA,k=(M&&M.tipo&&M.tipo())||load('nut-mascota',null);return k&&VOZ[k]?Object.assign({k},VOZ[k]):null};
+const conNombre=(v,t)=>v?v.n+': '+t:t;
+const iconoAviso=()=>{const v=voz();return v?'icons/aviso-'+v.k+'-192.png':'icons/icon-192-v3.png'};
+const minus=t=>t?t[0].toLowerCase()+t.slice(1):t; /* «Vitamina D3» → «vitamina D3» */
+const yLista=a=>a.length>1?a.slice(0,-1).join(', ')+' y '+a[a.length-1]:a.join('');
+/* El servicio de avisos del teléfono lee la mascota de aquí, para poner su dibujo y su voz también en los avisos que
+   arma el servidor (aviso de prueba y material nuevo) */
+function guardarYo(){
+ if(!('caches' in window))return;const v=voz();
+ caches.open('nut-yo').then(c=>v?c.put('./__yo',new Response(JSON.stringify({m:v.k,n:v.n,icono:iconoAviso(),prueba:v.prueba,mat:v.mat}),{headers:{'content-type':'application/json'}})):c.delete('./__yo')).catch(()=>{});
+}
+function avisoComida(c){
+ const q=horaDe(c),p=c.it.map(([g,n,t])=>por(n)+' p. '+(t||G[g].n).toLowerCase()),lst=yLista(p),v=voz();
+ const [t,b]=v?v.comida(q):['Hora de '+q,`Recuerda que ya es hora de ${q}. Regístralo en tu app.`];
+ const cuerpo=lst?b+' Te toca: '+lst+'.':b;
+ return {title:conNombre(v,t),body:cuerpo.length>295?b:cuerpo};
+}
+function avisoAgua(horas){
+ const h=horas+' '+(horas===1?'hora':'horas'),v=voz();
+ const [t,b]=v?v.agua(h):['¿Tomaste agua?',`Pasaron ${h} sin que registres agua. Toma un vaso y márcalo en tu app.`];
+ return {title:conNombre(v,t),body:b};
+}
+function avisoSup(g){
+ const v=voz(),t=g.s.length>1?'Tus suplementos':g.s[0].n,l=yLista(g.s.map(s=>minus(s.n)+' ('+s.d+')'));
+ if(!v)return {title:t,body:g.s.map(s=>s.n+': '+s.d).join(' · ')+'. Márcalo en tu app.'};
+ const [a,b]=v.sup(t,'tu '+l);return {title:conNombre(v,a),body:b.slice(0,295)};
+}
+function avisoMetas(mt){
+ const v=voz();if(!v)return {title:'Revisa tus metas de la semana',body:'Metas: '+mt.join(', ')+'. Marca los días que cumpliste.'};
+ const [t,b]=v.metas(yLista(mt.map(minus)));return {title:conNombre(v,t),body:b.slice(0,295)};
+}
+function comidasAviso(){
+ const L=[];
+ distsAviso().forEach(({d,dias})=>{const sel=hrsDe(d);comDe(d).filter(c=>sel.includes(c.h)).forEach(c=>L.push({c,dias}))});
+ return L;
+}
 function avisosItems(){
  const L=[];
- COM.filter(c=>hrs.includes(c.h)).forEach(c=>L.push({t:c.h,title:`${c.n} · ${c.h}`,body:c.it.map(([g,n,t])=>por(n)+' p. '+(t||G[g].n).toLowerCase()).join(', ')+'. Márcalo en tu app.'}));
+ /* si: no llega si ya registraste algo de esa comida hoy */
+ comidasAviso().forEach(({c,dias})=>L.push({t:horaAv(c),d:dias&&dias.length<7?dias.map(x=>x%7):undefined,...avisoComida(c),si:['com:'+c.id]}));
  /* si: el aviso no llega si ya marcaste todos esos suplementos hoy */
- supGrupos().forEach(g=>L.push({t:g.t,d:g.dias.length===7?undefined:g.dias.map(x=>x%7),title:g.s.length>1?'Tus suplementos':g.s[0].n,body:g.s.map(s=>s.n+': '+s.d).join(' · ')+'. Márcalo en tu app.',si:g.s.map(s=>'sup:'+s.id)}));
+ supGrupos().forEach(g=>L.push({t:g.t,d:g.dias.length===7?undefined:g.dias.map(x=>x%7),...avisoSup(g),si:g.s.map(s=>'sup:'+s.id)}));
  /* Agua: avisa si pasan X horas sin registrar, dentro del horario. Solo con el servidor nuevo (versión 2), que sabe hacerlo */
- if(aguaAviso()&&pushV()>=2){const a=AJ.agua;L.push({k:'agua',t:a.desde,hasta:a.hasta,cada:a.horas*60,title:'¿Tomaste agua?',body:`Pasaron ${a.horas} ${a.horas===1?'hora':'horas'} sin que registres agua. Toma un vaso y márcalo en tu app.`})}
+ if(aguaAviso()&&pushV()>=2){const a=AJ.agua;L.push({k:'agua',t:a.desde,hasta:a.hasta,cada:a.horas*60,...avisoAgua(a.horas)})}
  const mt=SEMANA.map(x=>x.n).concat(VERD?['Verdura nueva']:[]);
- if(mt.length)L.push({t:'19:00',d:[0],title:'Revisa tus metas de la semana',body:'Metas: '+mt.join(', ')+'. Marca los días que cumpliste.'});
+ if(mt.length)L.push({t:'19:00',d:[0],...avisoMetas(mt)});
  return L;
 }
 
@@ -1419,23 +1546,25 @@ async function suscribir(reg){
 }
 
 async function syncPush(){
+ guardarYo();
  if(!SOPORTA||!conServidor()||Notification.permission!=='granted')return;
  try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub)return;
   await api('subscribe',{id:DEV,perfil:PID,sub:sub.toJSON(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,items:avisosItems(),material:!avOff.includes('mat')})}catch(e){}
 }
 
-/* Le cuenta al servidor qué ya registraste hoy (agua y suplementos), para no avisarte de algo que ya hiciste */
+/* Le cuenta al servidor qué ya registraste hoy (comidas, agua y suplementos), para no avisarte de algo que ya hiciste */
+/* Una comida cuenta como registrada apenas marcas algo de ella */
+const hechoHoy=()=>{const h=COM.filter(c=>c.it.some((_,i)=>dia.k[c.id+i])).map(c=>'com:'+c.id).concat(SUP.filter(s=>dia.s[s.id]).map(s=>'sup:'+s.id));if(aguaOk())h.push('agua_ok');return h.slice(0,30)};
 let estT=null;
 function syncEstado(){
  clearTimeout(estT);
  estT=setTimeout(async()=>{if(!SOPORTA||!conServidor()||pushV()<2)return;
-  const hecho=SUP.filter(s=>dia.s[s.id]).map(s=>'sup:'+s.id);if(aguaOk())hecho.push('agua_ok');
-  try{await api('estado',{id:DEV,f:hoy(),agua:dia.at||null,hecho})}catch(_){}},2500);
+  try{await api('estado',{id:DEV,f:hoy(),agua:dia.at||null,hecho:hechoHoy()})}catch(_){}},2500);
 }
-async function activarAvisos(){
+async function activarAvisos(callado){
  pmsg('');
  const p=await Notification.requestPermission();
- if(p!=='granted'){pmsg('No se activaron: el teléfono no dio permiso. Puedes darlo en los ajustes de notificaciones del teléfono.');estadoAvisos();return}
+ if(p!=='granted'){pmsg('No se activaron: el teléfono no dio permiso. Puedes darlo en los ajustes de notificaciones del teléfono.');estadoAvisos();return {p,srv:false}}
  const reg=await regSW();
  let srv=false;
  if(reg&&'PushManager' in window&&!SIN_SERVIDOR){
@@ -1443,8 +1572,66 @@ async function activarAvisos(){
   catch(e){srv=false}
  }
  if(!srv){try{localStorage.removeItem('nut-push-srv')}catch(_){}}
- toast(srv?'Avisos activados':'Avisos activados con la app abierta');
+ if(!callado)toast(srv?'Avisos activados':'Avisos activados con la app abierta');
  estadoAvisos();
+ return {p,srv};
+}
+
+/* ===== Avisos casi automáticos =====
+   Apenas la paciente abre la app desde el ícono de su pantalla de inicio, su bacteria le ofrece activar los avisos
+   con un solo botón. El teléfono (iPhone y Android) solo deja pedir el permiso después de un toque de la paciente,
+   así que no se puede activar sin ese toque. Comidas, agua y suplementos quedan encendidos de entrada.
+   Si dice «Ahora no», se le vuelve a ofrecer a los 2 días, hasta 3 veces. Si el permiso ya estaba dado
+   pero el teléfono no quedó registrado en el servidor, se registra solo, sin preguntar. */
+const PEDIR_K='nut-av-pedido';
+const pedidoLeer=()=>{try{return JSON.parse(localStorage.getItem(PEDIR_K))||{n:0,f:''}}catch(_){return {n:0,f:''}}};
+const pedidoGuardar=v=>{try{localStorage.setItem(PEDIR_K,JSON.stringify(v))}catch(_){}};
+const ocupada=()=>['mascBienv','mascGuia','mascVista','mascHoja','avPide'].some(id=>document.getElementById(id))||!$('sheet').hidden||!!document.querySelector('#auth:not([hidden])');
+function tocaPedir(){
+ if(!ESTANDAR||!SOPORTA||!('PushManager' in window)||SIN_SERVIDOR||Notification.permission!=='default')return false;
+ const v=pedidoLeer();if(v.n>=3)return false;
+ if(v.f){const dias=(Date.now()-new Date(v.f).getTime())/864e5;if(!(dias>=2))return false}
+ return true;
+}
+function proximoAviso(){
+ const ahora=hmAhora(),L=comidasAviso().filter(({dias})=>!dias||dias.includes(dowHoy())).map(({c})=>({c,h:horaAv(c)})).sort((a,b)=>a.h<b.h?-1:1);
+ return L.find(x=>x.h>ahora)||null;
+}
+function pedirAvisos(prueba){
+ if(document.getElementById('avPide'))return;
+ const M=window.NUT_MASCOTA,tp=M&&M.tipo&&M.tipo(),fig=tp&&M.dibujo?M.dibujo(tp,'radiante'):'';
+ const h=document.createElement('div');h.id='avPide';h.className='avPide';h.setAttribute('role','dialog');h.setAttribute('aria-modal','true');h.setAttribute('aria-labelledby','avPT');
+ const n=COM.length;
+ h.innerHTML=`<div class="avPc">${fig?`<div class="avPf" aria-hidden="true">${fig}</div>`:`<div class="avPi" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg></div>`}
+  <h2 id="avPT">¿Te aviso a la hora de cada comida?</h2>
+  <p>Te recuerdo tus ${n} comidas a la hora de tu pauta${AJ.agua.activo?', tu agua':''}${SUP.length?' y tus suplementos':''}, para que lo registres en tu app. Si ya registraste algo, no te molesto.</p>
+  <p class="avPn">Toca el botón y luego <b>Permitir</b>.</p>
+  <button type="button" class="btn" id="avPsi">Activar mis avisos</button>
+  <button type="button" class="btn2" id="avPno">Ahora no</button>
+  ${prueba?'<p class="avPn">Vista de prueba: en el teléfono de la paciente aparece sola la primera vez que abre la app desde su pantalla de inicio.</p>':''}</div>`;
+ document.body.appendChild(h);
+ const cerrar=()=>h.remove();
+ const fin=(t,d)=>{h.querySelector('.avPc').innerHTML=`${fig?`<div class="avPf" aria-hidden="true">${fig}</div>`:''}<h2 id="avPT">${t}</h2><p>${d}</p><button type="button" class="btn" id="avPok">Entendido</button>`;h.querySelector('#avPok').onclick=cerrar;h.querySelector('#avPok').focus()};
+ h.querySelector('#avPno').onclick=()=>{if(!prueba){const v=pedidoLeer();pedidoGuardar({n:v.n+1,f:new Date().toISOString()})}cerrar();toast('Puedes activarlos cuando quieras en Avisos')};
+ h.querySelector('#avPsi').onclick=async()=>{
+  if(prueba&&!SOPORTA){fin('¡Listo!','Así se ve en el teléfono de la paciente cuando acepta.');return}
+  const b=h.querySelector('#avPsi');b.disabled=true;b.textContent='Activando…';
+  let r;try{r=await activarAvisos(true)}catch(_){r={p:Notification.permission,srv:false}}
+  if(!prueba)pedidoGuardar({n:3,f:new Date().toISOString()}); /* ya respondió al teléfono: no se vuelve a ofrecer */
+  if(r.p==='granted'){const x=proximoAviso();
+   fin('¡Listo! Tus avisos quedaron activados',(x?`Tu próximo aviso es a las ${hTx(x.h)}: ${esc(x.c.n.toLowerCase())}. `:'')+'Puedes elegir cuáles recibir y a qué hora en Avisos.');}
+  else fin('Tus avisos quedaron apagados','Tu teléfono no dio permiso. Si cambias de idea, entra a Avisos: ahí está el paso a paso para activarlos.');
+ };
+ setTimeout(()=>{const b=h.querySelector('#avPsi');if(b)b.focus({preventScroll:true})},60);
+}
+/* Espera a que no haya otra ventana abierta (elegir bacteria, tutorial del inicio) antes de ofrecerlo */
+async function avisosAuto(){
+ if(ESTANDAR&&SOPORTA&&'PushManager' in window&&!SIN_SERVIDOR&&Notification.permission==='granted'&&!conServidor()){
+  try{const reg=await regSW();if(reg){await suscribir(reg);try{localStorage.setItem('nut-push-srv','1')}catch(_){}await syncPush();estadoAvisos()}}catch(_){}
+  return;
+ }
+ if(!tocaPedir())return;
+ let libre=0;const t=setInterval(()=>{if(ocupada()){libre=0;return}if(++libre>=2){clearInterval(t);if(tocaPedir())pedirAvisos(false)}},1500);
 }
 
 async function probarAviso(){
@@ -1456,7 +1643,7 @@ async function probarAviso(){
  const reg=await regSW();
  if(!reg){pmsg('Este navegador no permite avisos.');return}
  pmsg('Te llegará un aviso de prueba en 5 segundos.');
- setTimeout(()=>reg.showNotification('Aviso de prueba',{body:'Así te llegarán tus recordatorios de comida.',icon:'icons/icon-192-v3.png',badge:'icons/badge-96-v2.png',tag:'prueba'}),5000);
+ const v=voz();setTimeout(()=>reg.showNotification(v?v.prueba[0]:'Aviso de prueba',{body:v?v.prueba[1]:'Así te llegarán tus recordatorios de comida.',icon:iconoAviso(),badge:'icons/badge-96-v2.png',tag:'prueba'}),5000);
 }
 
 function estadoAvisos(){
@@ -1476,7 +1663,7 @@ function estadoAvisos(){
 }
 
 /* Respaldo: si no hay servidor, avisa mientras la app está abierta */
-const notificar=async x=>{const reg=await regSW();if(reg)reg.showNotification(x.title,{body:x.body,icon:'icons/icon-192-v3.png',badge:'icons/badge-96-v2.png',tag:x.title})};
+const notificar=async x=>{const reg=await regSW();if(reg)reg.showNotification(x.title,{body:x.body,icon:iconoAviso(),badge:'icons/badge-96-v2.png',tag:x.title})};
 function aguaLocal(){
  if(!aguaAviso()||aguaOk())return;
  const a=AJ.agua,hm=hmAhora();if(hm<a.desde||hm>=a.hasta)return;
@@ -1484,21 +1671,27 @@ function aguaLocal(){
  const ref=[a.desde,dia.at||'',ult].sort().pop();
  if(min(hm)-min(ref)<a.horas*60)return;
  try{localStorage.setItem(kk,hoy()+' '+hm)}catch(_){}
- notificar({title:'¿Tomaste agua?',body:`Pasaron ${a.horas} ${a.horas===1?'hora':'horas'} sin que registres agua. Toma un vaso y márcalo en tu app.`});
+ notificar(avisoAgua(a.horas));
 }
 function avisoLocal(){
  if(conServidor()||!SOPORTA||Notification.permission!=='granted')return;
  aguaLocal();
  const d=new Date(),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),k='nut-local-'+hoy()+'-'+hm;
- avisosItems().filter(x=>!x.k&&x.t===hm&&(!x.d||x.d.includes(d.getDay()))&&!(x.si&&x.si.every(z=>dia.s[z.slice(4)]))).forEach(async x=>{
+ avisosItems().filter(x=>!x.k&&x.t===hm&&(!x.d||x.d.includes(d.getDay()))&&!(x.si&&x.si.every(z=>hechoHoy().includes(z)))).forEach(async x=>{
   try{if(localStorage.getItem(k+x.title))return;localStorage.setItem(k+x.title,'1')}catch(_){}
-  const reg=await regSW();if(reg)reg.showNotification(x.title,{body:x.body,icon:'icons/icon-192-v3.png',badge:'icons/badge-96-v2.png',tag:x.title});
+  const reg=await regSW();if(reg)reg.showNotification(x.title,{body:x.body,icon:iconoAviso(),badge:'icons/badge-96-v2.png',tag:x.title});
  });
 }
 
-$('pushBtn').addEventListener('click',activarAvisos);
+$('pushBtn').addEventListener('click',()=>activarAvisos());
+if(!window.NUT_PERFIL){$('avPrueba').hidden=false;$('avPver').addEventListener('click',()=>pedirAvisos(true))}
+/* Vista de prueba: muestra de los avisos con la voz y el dibujo de la bacteria elegida */
+function pintarMuestra(){const el=$('avMuestra');if(!el||$('avPrueba').hidden)return;
+ const L=avisosItems(),uno=f=>L.find(f),m=[uno(x=>x.si&&x.si[0].startsWith('com:')),uno(x=>x.k==='agua')||(aguaAviso()?avisoAgua(AJ.agua.horas):null),uno(x=>x.si&&x.si[0].startsWith('sup:')),uno(x=>!x.si&&!x.k&&x.d&&x.d[0]===0)].filter(Boolean);
+ el.innerHTML=m.map(x=>`<div class="avN"><img src="${iconoAviso()}" alt=""><div><b>${esc(x.title)}</b><span>${esc(x.body)}</span></div></div>`).join('')}
+pintarMuestra();document.addEventListener('click',e=>{if(e.target.closest('nav button[data-v="rec"]'))setTimeout(pintarMuestra,50)});
 $('pushTest').addEventListener('click',probarAviso);
-regSW().then(()=>{estadoAvisos();syncPush()});
+regSW().then(()=>{estadoAvisos();syncPush();avisosAuto()});
 estadoAvisos();
 setInterval(avisoLocal,20000);
 /* Al cerrar sesión, este teléfono deja de recibir los avisos de esa cuenta */
