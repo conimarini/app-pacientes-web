@@ -41,92 +41,139 @@ function cargarFuentes(){
  return fuentes;
 }
 let logo=null;
-function cargarLogo(){
+function cargarLogo(){ /* logo de PautApp en sus dos versiones (fondo transparente): oscuro para el fondo morado, claro para el claro */
  if(logo)return logo;
- logo=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src='icons/logo-marca.png'});
+ const una=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+ logo=Promise.all([una('icons/logo-pautapp-oscuro-512.png'),una('icons/logo-pautapp-claro-512.png')]).then(([o,c])=>({morado:o,claro:c}));
  return logo;
 }
 
-/* ---------- Logros disponibles ahora ---------- */
+/* ---------- Logros reales (Constanza, 26 dic): solo los que la paciente ganó esta semana o este mes ----------
+ Se calculan solos con lo que registra: días con su pauta, agua, entrenamientos, metas de la semana, porciones y su InBody.
+ En la app con cuenta los días vienen de la nube (window.NUT_REGISTROS, lo deja auth.js); en la vista de prueba se
+ inventa un historial de ejemplo, igual para los perfiles ficticios. */
+const plural=(n,a,b)=>n===1?a:b;
+const ENTRENO=['ent','act','prg'],FIBRA=['leg','fru','gra','fse'];
+const FIB_META={leg:'legumbres',fru:'frutas',gra:'grasas saludables',fse:'grasas saludables'};
+const GFIB={verduras:['vg','vl'],frutas:['fru'],'grasas saludables':['rg']};
+const ORDEN_FIB=['verduras','frutas','legumbres','grasas saludables'];
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const sumaDias=(f,n)=>{const d=dParse(f);d.setDate(d.getDate()+n);return kd(d)};
+const rango=(a,b)=>{const o=[];for(let f=a;f<=b;f=sumaDias(f,1))o.push(f);return o};
+const listaY=a=>a.length>1?a.slice(0,-1).join(', ')+' y '+a[a.length-1]:a[0];
+/* Historial de ejemplo, solo para la vista de prueba (sin cuenta): 45 días con altibajos y más fibra la última semana */
+function semillaDemo(D){
+ const regs=[],porc=[],ids=D.metas.map(m=>m.id);
+ for(let n=1;n<=45;n++){
+  const f=sumaDias(D.hoy,-n),dow=dParse(f).getDay(),falla=n%9===4;
+  const ent=[1,3,5,6].includes(dow)&&!falla;
+  const metaV=Math.ceil((ent?D.agua.metaSi:D.agua.metaNo)/D.agua.vaso);
+  regs.push({fecha:f,entreno:ent,vasos_agua:falla||n%6===0?Math.max(2,metaV-3):metaV,metas:falla?[]:ids.concat(ent?['ent']:[]),adherencia:falla?30:[92,85,100,78,88,96,100,90,81,100][n%10]});
+  const alto=n<=7;
+  [['vg',alto?2:1],['vl',alto?2:1],['fru',alto?3:1],['rg',alto?1:0]].forEach(([g,c])=>{if(c&&!falla)porc.push({fecha:f,pauta_porciones:{grupo_id:g,cantidad:c}})});
+ }
+ return {regs,porc};
+}
+/* Un registro por día: pauta (%), vasos de agua, si entrenó, metas cumplidas y porciones por grupo */
+function historial(D){
+ const R=window.NUT_REGISTROS||(window.NUT_PERFIL?{regs:[],porc:null}:semillaDemo(D));
+ const H={},g=f=>H[f]||(H[f]={adh:null,vasos:null,ent:false,metas:[],porc:null});
+ (R.regs||[]).forEach(r=>{const x=g(r.fecha);x.vasos=r.vasos_agua;x.ent=!!r.entreno;x.metas=(r.metas||[]).slice();if(r.adherencia!=null)x.adh=r.adherencia});
+ (R.porc||[]).forEach(p=>{const pp=p.pauta_porciones||{};if(!pp.grupo_id)return;const x=g(p.fecha);x.porc=x.porc||{};x.porc[pp.grupo_id]=(x.porc[pp.grupo_id]||0)+(+pp.cantidad||1)});
+ Object.entries(D.hist||{}).forEach(([f,v])=>{if(v!=null)g(f).adh=v});
+ /* la semana actual y hoy salen de la app, que tiene lo más reciente */
+ rango(D.lunes,D.hoy).forEach(f=>{g(f).metas=D.metas.filter(m=>m.dias.includes(f)).map(m=>m.id)});
+ const t=g(D.hoy);t.vasos=D.agua.vasos;t.ent=!!D.ent;t.porc=Object.assign({},D.porc||{});
+ return {H,conPorc:!!(R.porc&&R.porc.length)};
+}
+function medidas(D,Hx){
+ const {H}=Hx,dia=f=>H[f]||{};
+ const reg=f=>(dia(f).adh||0)>=50;
+ const aguaOk=f=>{const x=dia(f);return x.vasos!=null&&x.vasos*D.agua.vaso>=(x.ent?D.agua.metaSi:D.agua.metaNo)};
+ const ent=f=>{const x=dia(f);return !!x.ent||(x.metas||[]).includes('ent')};
+ const tieneMeta=(f,id)=>(dia(f).metas||[]).includes(id);
+ const fib=(f,ids)=>{const p=dia(f).porc;return p?ids.reduce((a,k)=>a+(p[k]||0),0):null};
+ const prom=(fs,ids)=>{const v=fs.map(f=>fib(f,ids)).filter(x=>x!=null&&x>0);return v.length>=3?v.reduce((a,b)=>a+b,0)/v.length:null};
+ return {reg,aguaOk,ent,tieneMeta,prom,cuenta:(fs,fn)=>fs.filter(fn).length};
+}
 function racha(D){
  const h=D.hist||{};let st=0;const d=new Date();if((h[D.hoy]||0)<50)d.setDate(d.getDate()-1);
  while((h[kd(d)]||0)>=50){st++;d.setDate(d.getDate()-1)}
  return st;
 }
-const plural=(n,a,b)=>n===1?a:b;
-/* Grupos de metas con su propio logro (Constanza, 25 dic): entrenamiento sin decir cuántos; fibra = verduras, frutas, legumbres y grasas saludables */
-const ENTRENO=['ent','act','prg'],FIBRA=['leg','fru','gra','fse'];
-const FIB_META={leg:'legumbres',fru:'frutas',gra:'grasas saludables',fse:'grasas saludables'};
-/* Lo que la persona registra se anota por día en este teléfono, para comparar con la semana anterior */
-const perfilLocal=()=>{if(window.NUT_PERFIL)return 'me';try{return localStorage.getItem('nut-perfil')||'a'}catch(_){return 'a'}};
-const CAGUA=()=>perfilLocal()+':nut-comp-agua',CPORC=()=>perfilLocal()+':nut-comp-porc';
-const leer=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(_){return d}};
-const guardarL=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
-const haceDias=(D,n)=>{const d=dParse(D.hoy);d.setDate(d.getDate()-n);return kd(d)};
-/* Solo en la vista de prueba (perfiles ficticios): días anteriores de ejemplo para ver estos logros */
-function semillaDemo(D){
- if(window.NUT_PERFIL)return;const f=perfilLocal()+':nut-comp-demo';if(leer(f,null))return;
- const ag=[1,2,3,5,6].map(n=>haceDias(D,n));guardarL(CAGUA(),ag);
- const P={};for(let n=1;n<=14;n++){const sube=n<=7;P[haceDias(D,n)]={vg:sube?2:1,vl:sube?2:1,fru:sube?3:1,rg:sube?1:0}}
- guardarL(CPORC(),P);guardarL(f,1);
-}
-/* Días con la meta de agua cumplida en los últimos 7 días (hoy incluido) */
-function diasAgua(D){
- let a=leer(CAGUA(),[]);if(!Array.isArray(a))a=[];
- const tiene=a.includes(D.hoy);
- if(D.agua.ok&&!tiene)a.push(D.hoy);else if(!D.agua.ok&&tiene)a=a.filter(x=>x!==D.hoy);
- a=a.filter(x=>x>=haceDias(D,60)).sort();guardarL(CAGUA(),a);
- return a.filter(x=>x>=haceDias(D,6)&&x<=D.hoy);
-}
-/* Porciones de verduras, frutas y grasas saludables: últimos 7 días contra los 7 anteriores (sin contar hoy, que va a medias) */
-const GFIB={verduras:['vg','vl'],frutas:['fru'],'grasas saludables':['rg']};
-function fibra(D){
- const P=leer(CPORC(),{}),t=D.porc||{};
- P[D.hoy]={vg:t.vg||0,vl:t.vl||0,fru:t.fru||0,rg:t.rg||0};
- Object.keys(P).forEach(k=>{if(k<haceDias(D,30))delete P[k]});guardarL(CPORC(),P);
- const prom=(a,b,ids)=>{const ks=Object.keys(P).filter(k=>k>=haceDias(D,b)&&k<=haceDias(D,a));if(ks.length<3)return null;
-  return ks.reduce((s,k)=>s+ids.reduce((x,g)=>x+(P[k][g]||0),0),0)/ks.length};
- const suben=[];let total=false;
- Object.entries(GFIB).forEach(([n,ids])=>{const ahora=prom(1,7,ids),antes=prom(8,14,ids);if(ahora!=null&&antes!=null&&ahora-antes>=.5&&ahora>antes*1.1)suben.push(n)});
- const ids=Object.values(GFIB).flat(),ah=prom(1,7,ids),an=prom(8,14,ids);
- if(ah!=null&&an!=null&&ah-an>=1&&ah>an*1.15)total=true;
- const met=D.metas.filter(x=>x.dias.length>=x.m&&FIBRA.includes(x.id)).map(x=>FIB_META[x.id]);
- const items=[...new Set(['verduras','frutas'].filter(n=>suben.includes(n)).concat(met.filter(n=>n==='frutas'||n==='legumbres'),suben.includes('grasas saludables')||met.includes('grasas saludables')?['grasas saludables']:[]))];
- const orden=['verduras','frutas','legumbres','grasas saludables'];items.sort((a,b)=>orden.indexOf(a)-orden.indexOf(b));
- if(!items.length&&!total)return null;
- if(!items.length)items.push('verduras','frutas');
- return {items,leg:items.includes('legumbres')};
-}
-const listaY=a=>a.length>1?a.slice(0,-1).join(', ')+' y '+a[a.length-1]:a[0];
-/* Composición corporal: primera evaluación contra la última. Solo cambios favorables, en palabras */
+/* Composición corporal: la última evaluación contra la anterior. Solo cambios favorables, en palabras */
 function composicion(D){
- const e=D.evals;if(e.length<2)return null;const a=e[0],u=e[e.length-1];
+ const e=D.evals;if(e.length<2)return null;const a=e[e.length-2],u=e[e.length-1];
  const grasa=u.mg!=null&&a.mg!=null&&a.mg-u.mg>=.1,musc=u.mme!=null&&a.mme!=null&&u.mme-a.mme>=.1;
  if(!grasa&&!musc)return null;
- return {grasa,musc,txt:grasa&&musc?'bajé grasa y subí músculo':grasa?'bajé grasa corporal':'subí masa muscular'};
+ return {grasa,musc,f:u.f,desde:a.f,txt:grasa&&musc?'bajé grasa y subí músculo':grasa?'bajé grasa corporal':'subí masa muscular'};
+}
+/* Fibra que sube: verduras, frutas y grasas saludables por porciones marcadas, y legumbres por su meta de la semana */
+function fibraSube(M,fs,prev,metasFib){
+ const suben=Object.entries(GFIB).filter(([n,ids])=>{const a=M.prom(fs,ids),b=M.prom(prev,ids);return a!=null&&b!=null&&a-b>=.5&&a>b*1.1}).map(([n])=>n);
+ const all=Object.values(GFIB).flat(),a=M.prom(fs,all),b=M.prom(prev,all),total=a!=null&&b!=null&&a-b>=1&&a>b*1.15;
+ let items=[...new Set(suben.concat(metasFib))].sort((x,y)=>ORDEN_FIB.indexOf(x)-ORDEN_FIB.indexOf(y));
+ if(!items.length&&!total)return null;if(!items.length)items=['verduras','frutas'];
+ return items;
+}
+function logrosSemana(D,M,lun,actual){
+ const L=[],fin=actual?D.hoy:sumaDias(lun,6),fs=rango(lun,fin),prev=rango(sumaDias(lun,-7),sumaDias(lun,-1));
+ const per=actual?'Esta semana':'Tu semana pasada',ok=x=>Object.assign(x,{per:'semana',perTxt:per,actual});
+ const mEnt=D.metas.find(m=>m.id==='ent')||D.metas.find(m=>ENTRENO.includes(m.id));
+ if(mEnt){const n=M.cuenta(fs,mEnt.id==='ent'?M.ent:f=>M.tieneMeta(f,mEnt.id));if(n>=mEnt.m)L.push(ok({k:'entreno',ic:'pesa',t:'Semana perfecta de entrenamiento',s:'cumpliste todos tus entrenamientos'}))}
+ const na=M.cuenta(fs,M.aguaOk),npa=M.cuenta(prev,M.aguaOk);
+ if(na>=4||(na>=3&&na>npa))L.push(ok({k:'agua',ic:'gota',n:na,t:'Mejoraste tu hidratación',s:`${na} de ${fs.length} días con tu meta de agua${na>npa&&npa>0?', más que la semana anterior':''}`}));
+ const mf=D.metas.filter(m=>FIBRA.includes(m.id)&&M.cuenta(fs,f=>M.tieneMeta(f,m.id))>=m.m).map(m=>FIB_META[m.id]);
+ const fb=fibraSube(M,fs,prev,mf);
+ if(fb)L.push(ok({k:'fibra',ic:'hoja',items:fb,t:'Aumentaste tu consumo de fibra',s:`más ${listaY(fb)}`}));
+ const nc=M.cuenta(fs,f=>((D.hist||{})[f]||0)>=100);
+ if(nc>=2)L.push(ok({k:'pauta',ic:'plato',n:nc,t:`${nc} días con tu pauta completa`,s:'cumpliste tu plan al 100 %'}));
+ if(actual){
+  const st=racha(D);
+  if(st>=5&&st<21)L.push(ok({k:'racha',ic:'fuego',st,t:`${st} días seguidos`,s:'cumpliendo tu pauta'}));
+  const met=D.metas.filter(x=>x.dias.length>=x.m),verdOk=D.verd>0&&D.verds.length>=D.verd;
+  const tot=D.metas.length+(D.verd?1:0),cum=met.length+(verdOk?1:0);
+  if(tot>1&&cum===tot)L.push(ok({k:'semana',ic:'estrella',t:'Todas tus metas de la semana',s:'cumplidas, una por una',met,verdOk}));
+  met.filter(x=>!ENTRENO.includes(x.id)&&!FIBRA.includes(x.id)).forEach(x=>L.push(ok({k:'meta',ic:'check',t:`Meta cumplida: ${x.n.toLowerCase()}`,s:`${x.dias.length} de ${x.m} esta semana`,x})));
+  if(D.verds.length>=2||(D.verd&&verdOk))L.push(ok({k:'verduras',ic:'hoja',t:`${D.verds.length} ${plural(D.verds.length,'verdura nueva','verduras nuevas')}`,s:'probaste esta semana'}));
+ }
+ return L;
+}
+function logrosMes(D,M,ini,fin,mes,actual){
+ const L=[],fs=rango(ini,fin),nd=fs.length,ok=x=>Object.assign(x,{per:'mes',mes,perTxt:actual?`En lo que va de ${mes}`:`Tu ${mes}`,actual});
+ const pIni=kd(new Date(dParse(ini).getFullYear(),dParse(ini).getMonth()-1,1)),pFin=sumaDias(ini,-1),prev=rango(pIni,pFin);
+ const nr=M.cuenta(fs,M.reg);
+ if(nr>=Math.max(12,Math.ceil(nd*.7)))L.push(ok({k:'mesConst',ic:'estrella',n:nr,dias:fs.filter(M.reg),ini,fin,t:'Un mes de constancia',s:`${nr} días cuidando tu alimentación`}));
+ const st=racha(D);if(actual&&st>=21)L.push(ok({k:'racha',ic:'fuego',st,t:`${st} días seguidos`,s:'cumpliendo tu pauta'}));
+ const na=M.cuenta(fs,M.aguaOk);
+ if(na>=Math.max(10,Math.ceil(nd*.6)))L.push(ok({k:'agua',ic:'gota',n:na,total:nd,t:'Un mes bien hidratado',s:`${na} días con tu meta de agua`}));
+ const mEnt=D.metas.find(m=>m.id==='ent');
+ if(mEnt){let semOk=0,semTot=0;for(let l=ini;l<=fin;l=sumaDias(l,1)){if(dParse(l).getDay()!==1)continue;const f2=sumaDias(l,6);if(f2>fin||f2>=D.hoy)continue;semTot++;if(M.cuenta(rango(l,f2),M.ent)>=mEnt.m)semOk++}
+  if(semTot>=2&&semOk===semTot)L.push(ok({k:'entreno',ic:'pesa',n:semOk,t:'Un mes entrenando con constancia',s:`${semOk} semanas perfectas de entrenamiento`}))}
+ const fb=fibraSube(M,fs,prev,[]);
+ if(fb&&fs.length>=10)L.push(ok({k:'fibra',ic:'hoja',items:fb,t:'Aumentaste tu consumo de fibra',s:`este mes, más ${listaY(fb)}`}));
+ return L;
 }
 function logros(D){
- const L=[];semillaDemo(D);
+ const Hx=historial(D),M=medidas(D,Hx),hoyD=dParse(D.hoy),dd=hoyD.getDate();
+ const sem=logrosSemana(D,M,D.lunes,true);
+ if(hoyD.getDay()===1||hoyD.getDay()===2)sem.push(...logrosSemana(D,M,sumaDias(D.lunes,-7),false));
+ const mes=[];
+ if(dd>=15)mes.push(...logrosMes(D,M,kd(new Date(hoyD.getFullYear(),hoyD.getMonth(),1)),D.hoy,MESES[hoyD.getMonth()],true));
+ if(dd<=7){const pm=new Date(hoyD.getFullYear(),hoyD.getMonth()-1,1);mes.push(...logrosMes(D,M,kd(pm),kd(new Date(hoyD.getFullYear(),hoyD.getMonth(),0)),MESES[pm.getMonth()],false))}
  const cp=composicion(D);
- if(cp)L.push({k:'inbody',ic:'cuerpo',t:'Mejoraste tu composición corporal',s:cp.grasa&&cp.musc?'bajaste grasa y subiste músculo':cp.grasa?'bajaste grasa corporal':'subiste masa muscular'});
- const met=D.metas.filter(x=>x.dias.length>=x.m);
- const ent=met.filter(x=>ENTRENO.includes(x.id));
- if(ent.length)L.push({k:'entreno',ic:'pesa',t:'Semana perfecta de entrenamiento',s:'cumpliste todos tus entrenamientos'});
- const fb=fibra(D);
- if(fb){
-  L.push({k:'fibra',ic:'hoja',items:fb.items,t:'Aumentaste tu consumo de fibra',s:`más ${listaY(fb.items)}`})}
- const da=diasAgua(D);
- if(da.length>=3)L.push({k:'agua',ic:'gota',dias:da,t:'Mejoraste tu hidratación',s:`cumpliste tu meta de agua ${da.length} de los últimos 7 días`});
- else if(D.agua.ok)L.push({k:'agua',ic:'gota',dias:da,t:'Estás tomando más agua',s:'cumpliste tu meta de agua de hoy'});
- const st=racha(D);
- if(st>=2)L.push({k:'racha',ic:'fuego',t:`${st} días seguidos`,s:'cumpliendo tu pauta',st});
- if((D.hist[D.hoy]||0)>=100)L.push({k:'pauta',ic:'plato',t:'Pauta completa',s:'cumpliste tu plan de hoy al 100 %'});
- const verdOk=D.verd>0&&D.verds.length>=D.verd;
- const tot=D.metas.length+(D.verd?1:0),cum=met.length+(verdOk?1:0);
- if(tot>1&&cum===tot)L.push({k:'semana',ic:'estrella',t:'Todas tus metas',s:'de la semana, cumplidas',met,verdOk});
- met.filter(x=>!ENTRENO.includes(x.id)&&!FIBRA.includes(x.id)).forEach(x=>L.push({k:'meta',ic:'check',t:`Meta cumplida: ${x.n.toLowerCase()}`,s:`${x.dias.length} de ${x.m} esta semana`,x}));
- if(D.verds.length)L.push({k:'verduras',ic:'hoja',t:`${D.verds.length} ${plural(D.verds.length,'verdura nueva','verduras nuevas')}`,s:'probaste esta semana'});
- return L;
+ if(cp&&(dParse(D.hoy)-dParse(cp.f))/864e5<=45){const m=MESES[dParse(cp.f).getMonth()];mes.unshift({k:'inbody',ic:'cuerpo',per:'mes',mes:m,perTxt:`Tu InBody de ${m}`,t:'Mejoraste tu composición corporal',s:cp.grasa&&cp.musc?'bajaste grasa y subiste músculo':cp.grasa?'bajaste grasa corporal':'subiste masa muscular'})}
+ /* si un logro está en el mes, no se repite en la semana */
+ const enMes=new Set(mes.map(x=>x.k));
+ return mes.concat(sem.filter(x=>!(x.actual&&enMes.has(x.k)&&x.k!=='entreno')));
+}
+/* Lo que está cerca de lograrse esta semana, para animar (no se comparte) */
+function enCamino(D){
+ const Hx=historial(D),M=medidas(D,Hx),fs=rango(D.lunes,D.hoy),O=[];
+ const na=M.cuenta(fs,M.aguaOk);if(na<4)O.push({t:'Hidratación de la semana',n:na,m:4,u:'días con tu meta de agua'});
+ const mEnt=D.metas.find(m=>m.id==='ent');if(mEnt){const ne=M.cuenta(fs,M.ent);if(ne<mEnt.m)O.push({t:'Semana perfecta de entrenamiento',n:ne,m:mEnt.m,u:'entrenamientos'})}
+ const st=racha(D);if(st<5)O.push({t:'Racha de constancia',n:st,m:5,u:'días seguidos con tu pauta'});
+ return O.slice(0,3);
 }
 
 /* ---------- Dibujo ---------- */
@@ -172,7 +219,8 @@ function fondo(c,T){
 }
 function cabecera(c,T,img){
  const s=150;
- if(img){const w=s*img.width/img.height;c.drawImage(img,W/2-w/2,190,w,s)}
+ const im=img&&(img[T===TEMAS.morado?'morado':'claro']||img.morado);
+ if(im){const w=s*im.width/im.height;c.drawImage(im,W/2-w/2,190,w,s)}
  c.fillStyle=T.mu;c.font=`600 25px ${SANS}`;c.textAlign='center';c.textBaseline='alphabetic';
  tracked(c,MARCA.toUpperCase(),W/2,392,4.2);
 }
@@ -434,19 +482,43 @@ function dibujarComposicion(c,T,D,cp,o){
  const w=items.length===2?410:470,h=conVal?450:395,gap=44,y=960;
  let x=W/2-(items.length*w+(items.length-1)*gap)/2;
  items.forEach(([k,v])=>{tarjetaComp(c,T,x,y,w,h,k,v);x+=w+gap});
- const e=D.evals,mes=dParse(e[0].f).toLocaleDateString('es-CL',{month:'long'});
- let pie2=`desde ${mes} · ${e.length} evaluaciones InBody`;
+ const mes=dParse(cp.desde).toLocaleDateString('es-CL',{month:'long'});
+ let pie2=`comparado con mi InBody de ${mes}`;
  if(sel.includes('punt')&&op('punt'))pie2=op('punt').t+' · desde '+mes;
  leyenda(c,T,pie2,y+h+58);
 }
 
+/* Sello dorado de logro del mes y confeti: el mes se celebra en grande */
+function selloMes(c,T,mes){
+ const t=`LOGRO DE ${mes.toUpperCase()}`;c.save();c.font=`500 28px ${SANS}`;const sp=6,ch=[...t];
+ const w=ch.reduce((a,l)=>a+c.measureText(l).width,0)+sp*(ch.length-1)+72,h=62,x=W/2-w/2,y=448;
+ const g=c.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,'#fff0b8');g.addColorStop(.5,'#ffd36b');g.addColorStop(1,'#f2a516');
+ c.shadowColor='rgba(242,165,22,.55)';c.shadowBlur=30;c.fillStyle=g;rr(c,x,y,w,h,h/2);c.fill();c.shadowBlur=0;
+ c.fillStyle='#3b1361';tracked(c,t,W/2,y+41,sp);
+ const conf=['#ffd36b','#9be05a','#cfa8f5','#ffffff','#f29a1f','#6EB80D'];
+ for(let i=0;i<70;i++){const a=i*2.39996,r=250+(i*53)%330,px=W/2+Math.cos(a)*r*1.25,py=760+Math.sin(a)*r*.75;
+  if(py<430||py>1480||Math.abs(px-W/2)<330)continue;c.save();c.translate(px,py);c.rotate(a*1.7);c.globalAlpha=.75;c.fillStyle=conf[i%6];
+  if(i%3===0){c.beginPath();c.arc(0,0,7,0,Math.PI*2);c.fill()}else c.fillRect(-11,-4.5,22,9);c.restore()}
+ c.restore();
+}
+/* Calendario del mes: un círculo por día, con check los días que cuidó su alimentación */
+function calendarioMes(c,T,L,y){
+ const ini=dParse(L.ini),ano=ini.getFullYear(),mes=ini.getMonth(),ult=new Date(ano,mes+1,0).getDate();
+ const off=(ini.getDay()+6)%7,cel=104,x0=W/2-cel*3,set=new Set(L.dias);
+ ['L','M','M','J','V','S','D'].forEach((d,i)=>{c.fillStyle=T.mu;c.font=`500 28px ${SANS}`;c.textAlign='center';c.fillText(d,x0+i*cel,y)});
+ for(let d=1;d<=ult;d++){const k=off+d-1,col=k%7,fil=Math.floor(k/7),x=x0+col*cel,yy=y+62+fil*92,f=kd(new Date(ano,mes,d));
+  if(f>L.fin){c.strokeStyle=T.line;c.lineWidth=2;c.setLineDash([4,6]);c.beginPath();c.arc(x,yy,30,0,Math.PI*2);c.stroke();c.setLineDash([]);continue}
+  if(set.has(f)){const g=c.createLinearGradient(x-30,yy-30,x+30,yy+30);g.addColorStop(0,T.ac);g.addColorStop(1,T.ac2);c.fillStyle=g;c.beginPath();c.arc(x,yy,32,0,Math.PI*2);c.fill();check(c,x,yy,34,'#ffffff')}
+  else{c.fillStyle=T.ghost+'.10)';c.beginPath();c.arc(x,yy,30,0,Math.PI*2);c.fill();c.fillStyle=T.mu;c.font=`300 24px ${SANS}`;c.fillText(d,x,yy+8)}}
+}
 /* Palabra de fondo de cada historia */
-const FANT={racha:'RACHA',pauta:'100%',semana:'METAS',meta:'META',verduras:'COLOR',agua:'AGUA',entreno:'FUERZA',fibra:'FIBRA',dato:'DATO',inbody:'CAMBIO'};
+const FANT={racha:'RACHA',pauta:'100%',semana:'METAS',meta:'META',verduras:'COLOR',agua:'AGUA',entreno:'FUERZA',fibra:'FIBRA',inbody:'CAMBIO',mesConst:'MES'};
 /* Cada tipo de historia: textos + dibujo central */
 function dibujar(c,T,img,L,o){
  fondo(c,T);cabecera(c,T,img);
- const D=o.D;
- fantasma(c,T,L.k==='inbody'&&!composicion(D)?'PROCESO':FANT[L.k]||'',905);
+ const D=o.D,esMes=L.per==='mes',sem=L.actual===false?'la semana pasada':'esta semana';
+ fantasma(c,T,esMes?L.mes.toUpperCase():FANT[L.k]||'',905);
+ if(esMes)selloMes(c,T,L.mes);
  if(L.k==='racha'){
   guion(c,T,'Constancia',575);
   let y=titulo(c,T,`${L.st} días seguidos`,720);
@@ -456,11 +528,16 @@ function dibujar(c,T,img,L,o){
   const ab=['D','L','M','M','J','V','S'];
   semanaFila(c,T,1160,dias,d=>(D.hist[kd(d)]||0)>=50,d=>kd(d)===D.hoy?'Hoy':ab[d.getDay()]);
   c.fillStyle=T.mu;c.font=`300 42px ${SANS}`;c.textAlign='center';c.fillText('Un día a la vez, sin perfección',W/2,1400);
+ }else if(L.k==='mesConst'){
+  guion(c,T,'Constancia',575);
+  const y=titulo2(c,T,'Un mes de','constancia',665,124);
+  bajada(c,T,`${L.n} días cuidando mi alimentación`,y+78);
+  calendarioMes(c,T,L,y+170);
  }else if(L.k==='pauta'){
   guion(c,T,'¡Lo logré!',575);
-  let y=titulo(c,T,'Pauta completa',720);
-  bajada(c,T,'hoy cumplí mi plan de alimentación',y+82);
-  anillo(c,T,1210,'100 %');
+  let y=titulo(c,T,`${L.n} días con mi pauta completa`,720,112);
+  bajada(c,T,`cumplí mi plan al 100 % ${sem}`,y+82);
+  anillo(c,T,1225,'100 %');
  }else if(L.k==='semana'){
   guion(c,T,'Semana redonda',575);
   let y=titulo(c,T,'Todas mis metas',720,124,1);
@@ -479,51 +556,74 @@ function dibujar(c,T,img,L,o){
   y=bajada(c,T,'probé esta semana',y+82);
   pastillas(c,T,D.verds.slice(0,8),y+120,50);
  }else if(L.k==='agua'){
-  const tend=L.dias&&L.dias.length>=3;
-  guion(c,T,tend?'Hidratación al día':'Agua al día',575);
-  titulo2(c,T,tend?'Mejoré mi':'Estoy tomando',tend?'hidratación':'más agua',665,124);
+  guion(c,T,'Hidratación al día',575);
+  if(esMes)titulo2(c,T,'Un mes','bien hidratado',665,124);else titulo2(c,T,'Mejoré mi','hidratación',665,124);
   rinones(c,T,W/2,1150);
-  leyenda(c,T,tend?`mis riñones felices · meta de agua ${L.dias.length} de 7 días`:'mis riñones felices · hoy cumplí mi meta de agua',1395);
+  leyenda(c,T,esMes?`mis riñones felices · ${L.n} días con mi meta de agua`:`mis riñones felices · ${L.n} días con mi meta de agua ${sem}`,1395);
  }else if(L.k==='entreno'){
-  guion(c,T,'¡Semana perfecta!',575);
-  let y=titulo(c,T,'Cumplí todos mis entrenamientos',720,112);
-  bajada(c,T,'de la semana, uno por uno',y+82);
+  guion(c,T,esMes?'Fuerza y constancia':'¡Semana perfecta!',575);
+  let y=titulo(c,T,esMes?'Un mes entrenando con constancia':'Cumplí todos mis entrenamientos',720,112);
+  bajada(c,T,esMes?`${L.n} semanas perfectas de entrenamiento`:`de ${sem}, uno por uno`,y+82);
   medalla(c,T,1230);
  }else if(L.k==='fibra'){
   guion(c,T,'Mi microbiota lo celebra',575);
   titulo2(c,T,'Aumenté mi consumo','de fibra',665,124);
   intestino(c,T,W/2,1075,.9);
-  leyenda(c,T,'esta semana comí más',1320);
+  leyenda(c,T,esMes?'este mes comí más':`${sem} comí más`,1320);
   pastillas(c,T,L.items.map(x=>x[0].toUpperCase()+x.slice(1)),1344,38);
- }else if(L.k==='dato'){
-  guion(c,T,'Dato del día',575);
-  const y=citaCaja(c,T,o.tip,660);
-  c.fillStyle=T.mu;c.font=`300 40px ${SANS}`;c.textAlign='center';c.fillText('Lo aprendí en mi proceso de nutrición',W/2,Math.min(1470,y+90));
  }else if(L.k==='inbody'&&composicion(D)){
   dibujarComposicion(c,T,D,composicion(D),o);
- }else if(L.k==='inbody'){
-  const evs=D.evals,n=evs.length;
-  guion(c,T,'Mi proceso',575);
-  let y=titulo(c,T,'Más allá de la balanza',720,120);
-  const ms=n>1?Math.max(1,Math.round((dParse(evs[n-1].f)-dParse(evs[0].f))/(30.44*864e5))):0;
-  y=bajada(c,T,n>1?`${n} evaluaciones en ${ms} ${plural(ms,'mes','meses')} de constancia`:'mi primera evaluación de composición corporal',y+82);
-  const sel=o.ibSel.map(k=>o.ibOps.find(z=>z.k===k)).filter(Boolean);
-  if(sel.length)pastillas(c,T,sel.map(z=>z.t),y+130,50);
-  else lineaTiempo(c,T,evs,y+230);
  }
  pie(c,T);
 }
 
 /* ---------- Hoja para ver, elegir y compartir ---------- */
 const CSS=`
-.cpL{display:grid;gap:10px;margin-top:12px}
-.cpR{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:18px;padding:10px 12px;background:var(--bg)}
+.cpR{display:flex;align-items:center;gap:12px}
 .cpR .cpI{width:40px;height:40px;border-radius:14px;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc)}
 .cpR .cpI svg{width:22px;height:22px}
 .cpR div{flex:1;line-height:1.25}.cpR small{display:block;color:var(--mut);font-size:14px}
 .cpB{flex:none;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:999px;background:var(--acc);color:#fff;font-weight:700;font-size:14px;min-height:44px}
 .cpB svg{width:17px;height:17px}
-.cpV{margin-top:10px;font-size:14px;color:var(--mut)}
+/* Página de logros (Hoy): rediseño 26 dic */
+#cComp.lgCard{padding:20px 0 18px;overflow:hidden;background:radial-gradient(120% 60% at 100% 0,color-mix(in srgb,var(--acc) 20%,transparent),transparent 62%),radial-gradient(90% 50% at 0 100%,color-mix(in srgb,#6EB80D 14%,transparent),transparent 60%),var(--card)}
+.lgHd{padding:0 20px}
+.lgEy{font:600 12px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gt)}
+.lgHd h2{font-size:26px;margin-top:4px;background:linear-gradient(90deg,var(--ink),var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lgHd p{margin:6px 0 0;color:var(--mut);font-size:14px;line-height:1.4}
+.lgTabs{display:flex;gap:4px;margin:14px 20px 0;padding:4px;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.lgTabs button{flex:1;border-radius:999px;font-weight:700;font-size:14px;min-height:42px;color:var(--mut);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.lgTabs button.on{background:var(--card);color:var(--ink);box-shadow:0 6px 16px -10px rgba(40,10,70,.6)}
+.lgTabs i{font-style:normal;display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--acc);color:#fff;font-size:12px}
+.lgTabs button:not(.on) i{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc)}
+.lgRow{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:16px 20px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.lgRow::-webkit-scrollbar{display:none}
+.lgSt{flex:none;width:138px;scroll-snap-align:start;text-align:left;position:relative;min-height:0;padding:0}
+.lgTh{display:block;width:138px;aspect-ratio:9/16;border-radius:18px;box-shadow:0 14px 28px -16px rgba(40,10,70,.75);background:linear-gradient(160deg,#3b1361,#55207f)}
+.lgSt b{display:block;font:600 14px/1.25 Outfit,sans-serif;margin-top:8px;color:var(--ink)}
+.lgSt small{color:var(--mut);font-size:12.5px;display:block;line-height:1.3;margin-top:2px}
+.lgIco{position:absolute;right:8px;top:200px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.92);color:#55207f;box-shadow:0 6px 14px -6px rgba(0,0,0,.5)}
+.lgIco svg{width:18px;height:18px}
+.lgMes{margin:16px 20px 0;border-radius:24px;padding:14px;display:grid;grid-template-columns:108px minmax(0,1fr);gap:14px;align-items:center;color:#fff;background:linear-gradient(140deg,#25093f,#4a1a73 55%,#7a3bb0);position:relative;overflow:hidden;box-shadow:0 18px 36px -20px rgba(40,10,70,.8);text-align:left;width:calc(100% - 40px)}
+.lgMes::before{content:'';position:absolute;inset:-40% -20% auto auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,211,107,.45),transparent 65%);pointer-events:none}
+.lgMes::after{content:'';position:absolute;inset:auto auto -50% -30%;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(110,184,13,.35),transparent 65%);pointer-events:none}
+.lgMes .lgTh{width:108px;border-radius:14px;position:relative;z-index:1}
+.lgMes>div{position:relative;z-index:1;min-width:0}
+.lgSello{display:inline-block;font:700 11px Outfit,sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:5px 10px;border-radius:999px;background:linear-gradient(90deg,#fff0b8,#ffd36b,#f2a516);color:#3b1361}
+.lgMes h3{font-size:20px;line-height:1.15;margin:8px 0 4px;color:#fff}
+.lgMes p{margin:0;font-size:14px;line-height:1.35;color:rgba(255,255,255,.82)}
+.lgMes .lgSh{margin-top:10px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;min-height:40px;border-radius:999px;background:#6EB80D;color:#14240a;font-weight:800;font-size:14px}
+.lgMes .lgSh svg{width:17px;height:17px}
+.lgVacio{margin:16px 20px 0;padding:18px 16px;border-radius:20px;border:1.5px dashed color-mix(in srgb,var(--acc) 35%,var(--line));text-align:center;color:var(--mut);font-size:14px;line-height:1.45}
+.lgVacio b{display:block;color:var(--ink);font:600 16px Outfit,sans-serif;margin-bottom:4px}
+.lgCam{margin:18px 20px 0;padding-top:14px;border-top:1px solid var(--line)}
+.lgCam h4{font:600 12px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:0 0 4px}
+.lgCamR{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:8px 0}
+.lgCamR b{font-weight:600;font-size:14px;line-height:1.3}
+.lgCamR span{justify-self:end;white-space:nowrap;font:600 13px Outfit,sans-serif;color:var(--gt)}
+.lgBar{grid-column:1/-1;height:8px;border-radius:99px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden}
+.lgBar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#6EB80D,#8e3fc4)}
+.lgNota{padding:12px 20px 0;font-size:12.5px;color:var(--mut);line-height:1.4}
 #cpSheet{position:fixed;inset:0;background:rgba(20,6,34,.55);z-index:30;display:flex;align-items:flex-end;justify-content:center}
 #cpSheet[hidden]{display:none}
 #cpSheet>div{background:var(--card);border-radius:26px 26px 0 0;width:min(560px,100%);max-height:92vh;overflow:auto;padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px))}
@@ -566,10 +666,9 @@ function estilos(){if($('cpCss'))return;const s=document.createElement('style');
 
 let est=null; /* {L, tema, tip, ibSel, ibOps, D} */
 const temaPref=()=>{try{return localStorage.getItem('nut-comp-tema')||'morado'}catch(_){return 'morado'}};
-function tipDelDia(D){return D.tips[Math.floor(Date.now()/864e5)%D.tips.length]}
 function opcionesIB(D){
  /* Solo cambios favorables, y solo si la persona los marca. El peso no se ofrece: el foco es la composición y los hábitos. */
- const e=D.evals,a=e[0],u=e[e.length-1],O=[];
+ const e=D.evals,a=e[e.length-2],u=e[e.length-1],O=[];
  if(e.length<2)return O;
  const mes=dParse(a.f).toLocaleDateString('es-CL',{month:'long'});
  if(u.mme!=null&&a.mme!=null&&u.mme-a.mme>=.1)O.push({k:'mme',t:`+${num(u.mme-a.mme)} kg de músculo`,d:`Masa muscular desde ${mes}`});
@@ -587,13 +686,13 @@ async function pintarPrev(){
 function abrir(L){
  estilos();cargarFuentes();cargarLogo();
  const D=datos();if(!D)return;
- est={L,D,tema:temaPref(),tip:tipDelDia(D),tipI:Math.floor(Date.now()/864e5)%D.tips.length,ibSel:[],ibOps:L.k==='inbody'?opcionesIB(D):[]};
+ est={L,D,tema:temaPref(),ibSel:[],ibOps:L.k==='inbody'?opcionesIB(D):[]};
  let sh=$('cpSheet');if(!sh){sh=document.createElement('div');sh.id='cpSheet';sh.hidden=true;document.body.appendChild(sh)}
  const ops=est.ibOps.length?`<div class="cpOps"><p>¿Quieres sumar algún número? Solo aparece si lo marcas.</p>${est.ibOps.map(o=>`<label><input type="checkbox" data-ib="${o.k}"><span>${esc(o.t)} <small class="mut" style="font-weight:400">· ${esc(o.d)}</small></span></label>`).join('')}</div>`:'';
  sh.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="cpTit">
   <div class="cpTop"><h3 id="cpTit">Comparte tu logro</h3><button class="cpX" type="button" data-cp="cerrar" aria-label="Cerrar">×</button></div>
   <canvas id="cpCanvas" class="cpPrev" width="${W}" height="${H}" role="img" aria-label="Vista previa de la imagen para tu historia"></canvas>
-  <div class="cpSel" role="group" aria-label="Fondo">${Object.entries(TEMAS).map(([k,t])=>`<button type="button" data-tema="${k}" class="${k===est.tema?'on':''}" aria-pressed="${k===est.tema}">Fondo ${t.n.toLowerCase()}</button>`).join('')}${L.k==='dato'?'<button type="button" data-cp="otro">Otro dato</button>':''}</div>
+  <div class="cpSel" role="group" aria-label="Fondo">${Object.entries(TEMAS).map(([k,t])=>`<button type="button" data-tema="${k}" class="${k===est.tema?'on':''}" aria-pressed="${k===est.tema}">Fondo ${t.n.toLowerCase()}</button>`).join('')}</div>
   ${ops}
   <div class="cpAcc"><button type="button" class="p" data-cp="compartir">${svg('comp')}Compartir en Instagram</button><button type="button" class="s" data-cp="guardar">${svg('bajar')}Guardar imagen</button></div>
   <p class="cpNota">Al tocar Compartir, tu teléfono te deja elegir Instagram (historia), WhatsApp u otra app. La imagen se crea en tu teléfono y no se publica nada hasta que tú lo decides.</p>
@@ -632,17 +731,17 @@ async function compartir(){
  await guardar(b);
 }
 document.addEventListener('click',e=>{
- const t=e.target.closest('[data-cp],[data-tema],[data-comp],[data-cpib]');
+ const t=e.target.closest('[data-cp],[data-tema],[data-comp],[data-cpib],[data-lgtab]');
  if(!t){if(e.target.id==='cpSheet')cerrar();return}
+ if(t.dataset.lgtab){tab=t.dataset.lgtab;firma='';pintar();return}
  if(t.dataset.comp!=null){const D=datos();if(!D)return;const k=t.dataset.comp;
-  if(k==='dato')abrir({k:'dato'});else if(k==='inbody')abrir({k:'inbody'});else{const L=logros(D)[+k];if(L)abrir(L)}
+  const L=logros(D).find(x=>idLogro(x)===k);if(L)abrir(L)
   ocultarPop();return}
  if(!est)return;
  if(t.dataset.tema){est.tema=t.dataset.tema;try{localStorage.setItem('nut-comp-tema',est.tema)}catch(_){}
   document.querySelectorAll('#cpSheet [data-tema]').forEach(b=>{const on=b.dataset.tema===est.tema;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});pintarPrev();return}
  const a=t.dataset.cp;
  if(a==='cerrar')cerrar();
- else if(a==='otro'){est.tipI=(est.tipI+1)%est.D.tips.length;est.tip=est.D.tips[est.tipI];pintarPrev()}
  else if(a==='compartir')compartir();
  else if(a==='guardar')pintarPrev().then(()=>guardar());
 });
@@ -652,39 +751,70 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&est)cerrar()});
 
-/* ---------- Tarjeta «Comparte tus logros» en Hoy ---------- */
-let antes=null,popT=null;
+/* ---------- Página «Tus logros» en Hoy ---------- */
+const idLogro=L=>`${L.per}-${L.k}-${L.x?L.x.id:''}-${L.actual===false?'p':'a'}`;
+let antes=null,popT=null,tab=null,firma='';
+const miniaturas=new Map(); /* id + fondo -> canvas ya dibujado */
 function ocultarPop(){const p=$('cpPop');if(p)p.classList.remove('on')}
-function pop(L,i){
+function pop(L){
  let p=$('cpPop');if(!p){p=document.createElement('div');p.id='cpPop';p.className='cpPop';p.setAttribute('role','status');document.body.appendChild(p)}
- p.innerHTML=`<span>${esc(L.t)}. ¿Lo compartes?</span><button type="button" data-comp="${i}">Compartir</button>`;
+ p.innerHTML=`<span>${esc(L.t)}. ¿Lo compartes?</span><button type="button" data-comp="${idLogro(L)}">Compartir</button>`;
  requestAnimationFrame(()=>p.classList.add('on'));clearTimeout(popT);popT=setTimeout(ocultarPop,7000);
 }
+/* Miniaturas de las historias: se dibujan de a una, después de cargar las letras, para no frenar la app */
+let cola=[],dibujando=false;
+async function dibujarCola(){
+ if(dibujando)return;dibujando=true;
+ await Promise.all([cargarFuentes(),cargarLogo()]);const img=await cargarLogo();
+ while(cola.length){
+  const [L,cv,tema]=cola.shift();const key=idLogro(L)+'|'+tema+'|'+L.t+'|'+L.s;
+  let src=miniaturas.get(key);
+  if(!src){const D=datos();if(!D)break;src=document.createElement('canvas');src.width=270;src.height=480;
+   const c=src.getContext('2d');c.scale(270/W,480/H);
+   try{dibujar(c,TEMAS[tema],img,L,{L,D,tema,ibSel:[],ibOps:L.k==='inbody'?opcionesIB(D):[]})}catch(_){}
+   miniaturas.set(key,src);await new Promise(r=>setTimeout(r,16))}
+  if(cv.isConnected){const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);c.drawImage(src,0,0,cv.width,cv.height)}
+ }
+ dibujando=false;
+}
+const thumb=(cls)=>`<canvas class="lgTh ${cls||''}" width="270" height="480" aria-hidden="true"></canvas>`;
 function pintar(){
  const el=$('cComp');if(!el)return;const D=datos();if(!D){el.hidden=true;return}
  estilos();
- const Ls=logros(D);
- const filas=Ls.map((L,i)=>`<div class="cpR"><span class="cpI">${svg(L.ic)}</span><div><b>${esc(L.t)}</b><small>${esc(L.s)}</small></div><button type="button" class="cpB" data-comp="${i}" aria-label="Compartir: ${esc(L.t)}">${svg('comp',17)}Compartir</button></div>`).join('');
- el.innerHTML=`<h3 style="font-size:22px"><span class="ib" style="--c:var(--acc)">${svg('estrella',18)}</span>Comparte tus logros</h3>
-  <p class="mut" style="margin:6px 0 0">Convierte lo que vas logrando en una imagen para tu historia de Instagram o para enviarla a quien quieras.</p>
-  <div class="cpL">${filas}<div class="cpR"><span class="cpI">${svg('idea')}</span><div><b>Dato del día</b><small>${esc(tipDelDia(D))}</small></div><button type="button" class="cpB" data-comp="dato" aria-label="Compartir el dato del día">${svg('comp',17)}Compartir</button></div></div>
-  ${Ls.length?'':'<p class="cpV">Cuando completes tu pauta, mantengas tu racha o cumplas una meta de la semana, aparecerá aquí para compartirla.</p>'}`;
+ const Ls=logros(D),mes=Ls.filter(x=>x.per==='mes'),sem=Ls.filter(x=>x.per==='semana'),cam=enCamino(D);
+ if(!tab)tab=mes.length?'mes':'semana';
+ const tema=temaPref(),f=JSON.stringify([tab,tema,Ls.map(x=>idLogro(x)+x.t+x.s),cam]);
+ /* Si un logro es nuevo, se ofrece compartirlo un momento */
+ const ids=Ls.map(idLogro);
+ if(antes){const n=Ls.find((L,j)=>!antes.includes(ids[j])&&L.k!=='verduras'&&L.k!=='racha');if(n)setTimeout(()=>pop(n),900)}
+ antes=ids;
+ if(f===firma&&!el.hidden)return;firma=f;
+ el.classList.add('lgCard');
+ const lista=tab==='mes'?mes:sem;
+ const cuerpo=tab==='mes'
+  ?(mes.length?mes.map(L=>`<button type="button" class="lgMes" data-comp="${idLogro(L)}" aria-label="Compartir: ${esc(L.t)}">${thumb()}<div><span class="lgSello">${esc(L.perTxt)}</span><h3>${esc(L.t)}</h3><p>${esc(L.s)}</p><span class="lgSh">${svg('comp',17)}Compartir</span></div></button>`).join('')
+    :`<div class="lgVacio"><b>Tu logro del mes se está formando</b>Los logros del mes salen de lo que registras día a día. Desde mediados de mes, si vas bien, aparecen aquí en grande.</div>`)
+  :(sem.length?`<div class="lgRow">${sem.map(L=>`<button type="button" class="lgSt" data-comp="${idLogro(L)}" aria-label="Compartir: ${esc(L.t)}">${thumb()}<span class="lgIco">${svg('comp',18)}</span><b>${esc(L.t)}</b><small>${esc(L.actual===false?'Semana pasada · ':'')}${esc(L.s)}</small></button>`).join('')}</div>`
+    :`<div class="lgVacio"><b>Todavía no hay logros esta semana</b>Cada registro suma. Cuando cumplas una meta, aparecerá aquí lista para compartir.</div>`)
+   +(cam.length?`<div class="lgCam"><h4>Vas en camino</h4>${cam.map(o=>`<div class="lgCamR"><b>${esc(o.t)}</b><span>${o.n} de ${o.m}</span><div class="lgBar" role="img" aria-label="${o.n} de ${o.m} ${esc(o.u)}"><i style="width:${Math.min(100,Math.round(o.n/o.m*100))}%"></i></div></div>`).join('')}</div>`:'');
+ el.innerHTML=`<div class="lgHd"><div class="lgEy">Hábitos, no solo kilos</div><h2>Tus logros</h2><p>Se crean solos con lo que registras. Toca uno para compartirlo en tu historia.</p></div>
+  <div class="lgTabs" role="tablist"><button type="button" role="tab" data-lgtab="semana" class="${tab==='semana'?'on':''}" aria-selected="${tab==='semana'}">Esta semana<i>${sem.length}</i></button><button type="button" role="tab" data-lgtab="mes" class="${tab==='mes'?'on':''}" aria-selected="${tab==='mes'}">Del mes<i>${mes.length}</i></button></div>
+  ${cuerpo}
+  <p class="lgNota">Nada se publica sin que tú lo elijas. Tus números quedan privados.</p>`;
  el.hidden=false;
- /* Si recién se ganó un logro, se ofrece compartirlo un momento */
- const ks=Ls.map(L=>L.k+':'+(L.x?L.x.id:'')+':'+(L.st||''));
- if(antes){const i=ks.findIndex((k,j)=>!antes.includes(k)&&Ls[j].k!=='verduras'&&Ls[j].k!=='racha');if(i>=0)setTimeout(()=>pop(Ls[i],i),900)}
- antes=ks;
+ const cvs=el.querySelectorAll('canvas.lgTh');cvs.forEach((cv,i)=>cola.push([lista[i],cv,tema]));dibujarCola();
 }
-/* ---------- Tarjeta en InBody ---------- */
+/* ---------- En InBody: solo si mejoró su composición en su última evaluación ---------- */
 function pintarIB(){
  const el=$('cCompIB');if(!el)return;const D=datos();
- if(!D||!D.evals.length){el.hidden=true;return}
+ const L=D&&logros(D).find(x=>x.k==='inbody');
+ if(!L){el.hidden=true;return}
  estilos();
- el.innerHTML=`<div class="cpR" style="border:0;padding:0;background:none"><span class="cpI">${svg('cuerpo')}</span><div><b>${composicion(D)?'Comparte que mejoraste tu composición':'Comparte tu proceso'}</b><small>Una imagen que lo cuenta en palabras. Tus números quedan privados, salvo los que tú elijas.</small></div><button type="button" class="cpB" data-comp="inbody">${svg('comp',17)}Compartir</button></div>`;
+ el.innerHTML=`<div class="cpR"><span class="cpI">${svg('cuerpo')}</span><div><b>Mejoraste tu composición corporal</b><small>Compártelo en tu historia. Tus números quedan privados, salvo los que tú elijas.</small></div><button type="button" class="cpB" data-comp="${idLogro(L)}">${svg('comp',17)}Compartir</button></div>`;
  el.hidden=false;
 }
-window.NUT_COMP={pintar,pintarIB,abrir,logros:()=>{const D=datos();return D?logros(D):[]},
- /* Para pruebas y vista previa: dibuja un tipo en un canvas cualquiera */
+window.NUT_COMP={pintar,pintarIB,abrir,logros:()=>{const D=datos();return D?logros(D):[]},enCamino:()=>{const D=datos();return D?enCamino(D):[]},
+ /* Para pruebas: dibuja un logro en un canvas cualquiera */
  dibujarEn:async(cv,L,tema='morado',extra={})=>{const D=datos();await Promise.all([cargarFuentes(),cargarLogo()]);const img=await cargarLogo();
-  const o=Object.assign({L,D,tema,tip:tipDelDia(D),ibSel:[],ibOps:L.k==='inbody'?opcionesIB(D):[]},extra);dibujar(cv.getContext('2d'),TEMAS[tema],img,L,o)}};
+  const o=Object.assign({L,D,tema,ibSel:[],ibOps:L.k==='inbody'?opcionesIB(D):[]},extra);dibujar(cv.getContext('2d'),TEMAS[tema],img,L,o)}};
 })();

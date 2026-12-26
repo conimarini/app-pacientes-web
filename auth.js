@@ -340,7 +340,11 @@ async function flujo(){
   (prefs||[]).forEach(r=>{local[r.clave]=r.valor});
   for(const[k,v]of Object.entries(local))if(!(k in pend)){try{localStorage.setItem('me:'+k,JSON.stringify(v))}catch(_){}}
   LS.set('nut-ficha',Object.assign({uid:S.user.id},ficha));
+  /* Historial para los logros (compartir.js): días registrados de los últimos 60 días y, aparte, las porciones marcadas por grupo */
+  window.NUT_REGISTROS={regs:regs||[],porc:null};
   abrir(ficha);
+  pedir('/rest/v1/porciones_marcadas?select=fecha,pauta_porciones(grupo_id,cantidad)&paciente_id=eq.'+uid+'&fecha=gte.'+fechaLocal(d60))
+   .then(r=>{window.NUT_REGISTROS.porc=r||[];if(window.NUT_COMP)window.NUT_COMP.pintar()}).catch(()=>{});
  }catch(e){
   if(e instanceof ErrRed&&cache&&S&&cache.uid===S.user.id){abrir(cache);return}
   if(e instanceof ErrRed){pantallaMensaje('Sin conexión','Necesitas internet la primera vez que entras. Revisa tu conexión.',false);return}

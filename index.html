@@ -1488,7 +1488,7 @@ window.NUT_PUSH_BAJA=async()=>{try{if(API&&conServidor())await api('unsubscribe'
  try{const reg=await navigator.serviceWorker.getRegistration();const s=reg&&await reg.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(_){}};
 /* Compartir logros: compartir.js usa estos datos en el mismo teléfono para armar la imagen; nada sale de la app sin que la persona toque Compartir o Guardar */
 window.NUT_COMP_DATOS=()=>({hoy:hoy(),lunes:sem.l,hist,metas:SEMANA.map(x=>({id:x.id,n:x.n,m:x.m,c:x.c,dias:sem.d[x.id].slice()})),verd:VERD,verds:sem.v.slice(),
- agua:{vasos:dia.agua,meta:metaAgua(),ok:aguaOk(),vaso:VASO},porc:consumido(),tips:TIPS,evals:orden(),toast,sx:SX});
+ agua:{vasos:dia.agua,meta:metaAgua(),ok:aguaOk(),vaso:VASO,metaNo:HID_NO,metaSi:HID_SI_CC},ent:!!dia.ent,porc:consumido(),tips:TIPS,evals:orden(),toast,sx:SX});
 renderHoy();renderPlan();renderProg();renderBib();
 if(MATN){MATN.pintar();MATN.revisarUrl()}
 /* ===== Fotos de comidas (solo si Constanza las activó para este perfil) ===== */
