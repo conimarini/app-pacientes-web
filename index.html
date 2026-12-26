@@ -1309,7 +1309,22 @@ function renderBib(){
  const l=LIB.filter(i=>(lc===''||(lc==='fav'?favs.includes(i.id):lc==='nuevo'?MATN&&MATN.estado(i):i.c===lc))&&(!q||(i.t+' '+i.d).toLowerCase().includes(q)));
  $('lib').innerHTML=l.length?l.map(i=>`<div class="mat" data-mat="${i.id}" role="button" tabindex="0"><div class="th" style="background:${CC[i.c]}">${MATN?MATN.pill(i):''}${lic(i.c)}<button class="fav${favs.includes(i.id)?' on':''}" data-fav="${i.id}" aria-label="Guardar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button></div><div class="bd"><b>${i.t}</b><span class="mut" style="font-size:13px">${i.m}</span></div></div>`).join(''):`<div class="card" style="grid-column:1/-1;margin:0"><p class="mut" style="margin:0">${lc==='fav'?'Aún no guardas material. Toca el marcador de una tarjeta para guardarla.':'No encontramos material con esa búsqueda.'}</p></div>`;
 }
-const abrir=id=>{const i=LIB.find(x=>x.id===id),sh=$('sheet');sh.innerHTML=`<div role="dialog" aria-label="${i.t}"><div style="background:${CC[i.c]};height:140px;display:grid;place-items:center;color:#fff;border-radius:26px 26px 0 0">${lic(i.c,56)}</div><div style="padding:18px 20px"><span class="racha" style="margin:0">${CAT.find(c=>c[0]===i.c)[1]}</span><h2 style="margin-top:10px;font-size:22px">${i.t}</h2><p class="mut">${i.m}</p><p>${i.d}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" style="width:auto;margin:0" id="shOpen">Abrir material</button><button class="btn2" id="shClose">Cerrar</button></div></div></div>`;if(MATN)MATN.alAbrir(i,sh);sh.hidden=false;$('shClose').onclick=()=>sh.hidden=true;$('shOpen').onclick=()=>{window.open('https://drive.google.com/file/d/'+i.f+'/view','_blank','noopener')}};
+const abrir=id=>{const i=LIB.find(x=>x.id===id),sh=$('sheet');sh.innerHTML=`<div role="dialog" aria-label="${i.t}"><div style="background:${CC[i.c]};height:140px;display:grid;place-items:center;color:#fff;border-radius:26px 26px 0 0">${lic(i.c,56)}</div><div style="padding:18px 20px"><span class="racha" style="margin:0">${CAT.find(c=>c[0]===i.c)[1]}</span><h2 style="margin-top:10px;font-size:22px">${i.t}</h2><p class="mut">${i.m}</p><p>${i.d}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" style="width:auto;margin:0" id="shOpen">Abrir material</button><button class="btn2" id="shClose">Cerrar</button></div></div></div>`;if(MATN)MATN.alAbrir(i,sh);sh.hidden=false;$('shClose').onclick=()=>sh.hidden=true;abrirArchivo(i)};
+/* Abrir el material: si está guardado en la app se pide antes un enlace de 1 hora (solo con sesión y si es para esta paciente),
+   así el toque en «Abrir material» abre directo, sin pasar por Drive ni pedir acceso. */
+function abrirArchivo(i){
+ const b=$('shOpen'),M=window.NUT_MATERIAL;let r=null,err=false;
+ const listo=()=>{b.disabled=false;b.textContent='Abrir material'};
+ if(i.a&&M&&M.enlace){b.disabled=true;b.textContent='Preparando…';
+  M.enlace(i).then(x=>{r=x;listo()}).catch(()=>{err=true;b.disabled=false;b.textContent='Reintentar'})}
+ b.onclick=()=>{
+  if(err){err=false;abrirArchivo(i);return}
+  if(!i.a){window.open('https://drive.google.com/file/d/'+i.f+'/view','_blank','noopener');return}
+  if(!r)return;
+  if(r.local){M.visor(r,i.t);return}
+  const a=document.createElement('a');a.href=r.url;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+ };
+}
 $('lq').addEventListener('input',renderBib);
 window.NUT_BIB={base:LIB,abrir,refrescar:()=>{metaLib();renderBib()},filtro:k=>{lc=k;$('lq').value='';renderBib()}};
 $('lib').addEventListener('click',e=>{const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();const id=+f.dataset.fav;favs=favs.includes(id)?favs.filter(x=>x!==id):[...favs,id];save('nut-favs2',favs);renderBib();toast(favs.includes(id)?'Guardado en tu biblioteca':'Quitado de guardados');return}const m=e.target.closest('[data-mat]');if(m)abrir(+m.dataset.mat)});
