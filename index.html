@@ -686,7 +686,7 @@ const EQ=window.NUT_EQ||[{"g": "cer", "t": "1 porción ≈ 140 kcal y 30 g de ca
 const VASO=200;
 const HID_NO=PERF.hidNo||2400;
 const HID_SI=PERF.hidSi||[['Durante el día','500 cc · 2½ vasos'],['Antes (2 a 4 h)','400 a 800 cc · 2 a 4 vasos'],['Durante el entrenamiento','700 cc · 3½ vasos'],['Después','1 litro · 5 vasos']];
-const HID_SI_CC=PERF.hidSiCC||500+400+700+1000; /* mínimo del día de entrenamiento */
+const HID_SI_CC=Number(PERF.hidSiCC)>0?Number(PERF.hidSiCC):500+400+700+1000; /* mínimo del día de entrenamiento; siempre un número, o los vasos desaparecen */
 const SUP=PERF.sup||[
  {id:'cre',n:'Creatina',d:'5 g al día · 1 scoop o 1 cdta.',h:'Post entrenamiento, en el desayuno o antes de dormir. Nunca antes de entrenar. Todos los días.',o:false},
  {id:'pro',n:'Proteína whey',d:'25 g al día · 1 scoop',h:'Post entrenamiento, desayuno o antes de dormir. Opcional.',o:true}

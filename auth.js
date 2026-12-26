@@ -258,7 +258,7 @@ function pautaDesdeFilas(p){
  ORD.concat(Object.keys(gr)).forEach(k=>{if(k in gr&&!(k in gro))gro[k]=gr[k]});
  const ag=p.agua_con_entreno||{};
  return {pauta:{obj:p.objetivos||[],gr:gro,mac:[m('Calorías',p.calorias,''),m('Carbohidratos',p.carbohidratos,'g'),m('Proteínas',p.proteinas,'g'),m('Grasas',p.grasas,'g')],
-  com,turnos:turnos.length>1?turnos:undefined,notas:p.notas||[],hidNo:p.agua_sin_entreno_ml||0,hidSi:ag.hidSi||[],hidSiCC:ag.hidSiCC||[],hidMax:ag.hidMax,
+  com,turnos:turnos.length>1?turnos:undefined,notas:p.notas||[],hidNo:p.agua_sin_entreno_ml||0,hidSi:ag.hidSi||[],hidSiCC:Number(ag.hidSiCC)||0,hidMax:ag.hidMax,
   sup:sup.map(r=>({id:r.clave,n:r.nombre,d:r.dosis||'',h:r.horario||'',o:!!r.opcional}))},por:mp,sup:ms};
 }
 const INB={peso:'peso',musculo:'mme',masa_grasa:'mg',pct_grasa:'pgc',agua:'agua',proteinas:'prot',minerales:'min',imc:'imc',puntuacion:'punt',
@@ -287,7 +287,7 @@ function abrir(ficha){
  if(Array.isArray(ficha.eq)&&ficha.eq.length)window.NUT_EQ=ficha.eq;
  MAPA={por:ficha.por||{},sup:ficha.sup||{},profInbody:new Set(ficha.prof||[])};
  window.NUT_PERFIL=Object.assign({},ficha.pauta,{n:ficha.nombre,ini:iniciales(ficha.nombre),mascota:ficha.mascota||null});
- ['sup','notas','hidSi','hidSiCC','inbody'].forEach(k=>{if(!Array.isArray(window.NUT_PERFIL[k]))window.NUT_PERFIL[k]=[]});
+ ['sup','notas','hidSi','inbody'].forEach(k=>{if(!Array.isArray(window.NUT_PERFIL[k]))window.NUT_PERFIL[k]=[]});
  A.hidden=true;A.innerHTML='';
  window.NUT_INICIAR();
  subir();
