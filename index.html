@@ -156,6 +156,7 @@ header .marca{font-size:14px;opacity:.75;margin:0 0 10px}
 .dot{background:color-mix(in srgb,var(--blue) 6%,var(--card))}
 .dot{width:44px;height:44px;border-radius:50%;border:2px solid var(--blue);display:grid;place-items:center;font-weight:800;color:var(--blue)}
 .dot.on{background:var(--blue);color:#fff}
+.dot.mas{border-style:dashed;font-size:22px}
 .tg{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;background:var(--g2);border-radius:14px;padding:6px 6px 6px 14px}
 .tg button{border-radius:10px;padding:0 14px;font-weight:700}
 .tg button.on{background:var(--g);color:#fff}
@@ -874,7 +875,7 @@ function planAgua(){
  <ol class="hpS">${p.map(x=>`<li style="--c:${x.c}"><span class="hpI"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x.ic}</svg></span>
   <div><span class="hpN">${esc(x.n)}</span><div class="hpC"><b>${esc(x.cc||'')}</b>${x.va?`<span>${esc(x.va)}</span>`:''}</div><div class="hpG" aria-hidden="true">${vasos(x)}</div></div></li>`).join('')}</ol>
  ${opc?'<p class="hpX">Los vasos con borde punteado son opcionales: tómalos si puedes.</p>':''}
- <p class="hpX"><b>Máximo:</b> ${esc(PERF.hidMax||'hasta 3 L si tomas 4 vasos antes')}.</p>`;
+ <p class="hpX">Es tu mínimo: si tienes sed, puedes tomar más.</p>`;
 }
 function renderHoy(){
  renderTurno();
@@ -888,7 +889,8 @@ function renderHoy(){
  const n=Math.ceil(metaAgua()/VASO);
  $('tNo').classList.toggle('on',!dia.ent);$('tSi').classList.toggle('on',dia.ent);
  $('aguaTxt').textContent=`${dia.agua} de ${n} vasos de 200 cc · ${num(dia.agua*VASO/1000,1)} de ${num(metaAgua()/1000,1)} L`;
- $('agua').innerHTML=Array.from({length:Math.max(n,dia.agua)},(_,i)=>`<button class="dot${i<dia.agua?' on':''}" data-a="${i}" aria-label="Vaso ${i+1}">${i+1}</button>`).join('');
+ {const nv=Math.max(n,dia.agua); /* sin máximo: el botón + suma vasos sobre la meta (tope técnico 30) */
+ $('agua').innerHTML=Array.from({length:nv},(_,i)=>`<button class="dot${i<dia.agua?' on':''}" data-a="${i}" aria-label="Vaso ${i+1}">${i+1}</button>`).join('')+(dia.agua>=n&&nv<30?`<button class="dot mas" data-a="${nv}" aria-label="Sumar un vaso más">+</button>`:'');}
  pintarBotella(Math.min(1,dia.agua/n));
  $('hidEnt').innerHTML=dia.ent?planAgua():'';
  const ag=AJ.agua;
