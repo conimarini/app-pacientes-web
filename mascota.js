@@ -222,6 +222,12 @@ const css=`
 /* Mascota flotante: sobre todas las pantallas, arrastrable, sin desenfoque de fondo (liviano en iPhone) */
 .mascFlota{position:fixed;z-index:14;width:78px;height:86px;left:0;top:0;transform:translate3d(var(--mx,0px),var(--my,0px),0);touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;cursor:grab}
 .mascFlota[hidden]{display:none}
+.mascPista{position:absolute;bottom:calc(100% + 4px);right:0;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:5px 10px;border-radius:999px;background:var(--card);color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));font:700 12.5px Outfit,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.mascPista svg{width:13px;height:13px;flex:none}
+.mascPista[hidden],.mascFlota.mHabla .mascPista,.mascFlota.mArrastra .mascPista{display:none}
+.mascFlota[data-masc-l=i] .mascPista{right:auto;left:0}
+/* Lacto flota sin el resplandor verde: con su cuerpo verde se veía como un círculo encima del texto */
+.mascFlota[data-masc-t=lacto] .mAura{display:none}
 .mascFlota.mSuelta{transition:transform .35s cubic-bezier(.2,.8,.3,1)}
 .mascFlota.mArrastra{cursor:grabbing}
 .mascFlota>button{width:100%;height:100%;display:grid;place-items:center;border-radius:28px;background:transparent;padding:0}
@@ -383,7 +389,11 @@ function guardarEleccion(k){
 
 /* ===== Estado y pintado ===== */
 let tipo=null; /* se lee al pintar, cuando ya se sabe si hay cuenta */
-let ultimo={p:0,hist:{},hoy:clave(new Date())},prev=null,flota=null,globo=null;
+let ultimo={p:0,hist:{},hoy:clave(new Date())},prev=null,flota=null,globo=null,hacerCarino=null;
+/* Pista «Haz clic para hacerle cariño»: solo los 2 primeros días desde que eligió su bacteria, para que aprenda */
+const INICIO_K=()=>perfilLocal()+':nut-masc-inicio';
+function diasDeUso(hoyK){try{let i=localStorage.getItem(INICIO_K());if(!i){i=hoyK;localStorage.setItem(INICIO_K(),i)}
+ return Math.round((new Date(hoyK+'T12:00:00')-new Date(i+'T12:00:00'))/864e5)}catch(_){return 9}}
 const POS_K='nut-masc-pos'; /* dónde la dejó la paciente (en este teléfono) */
 const VISTO_K=()=>perfilLocal()+':nut-masc-visto'; /* último mensaje del día que ya vio */
 
@@ -401,7 +411,7 @@ function ubicar(suave){
  const x=p.l==='i'?c.izq+2:c.der-w-2,y=Math.max(c.arriba,Math.min(c.abajo-h,c.abajo-h-p.b));
  flota.classList.toggle('mSuelta',!!suave);
  flota.style.setProperty('--mx',x+'px');flota.style.setProperty('--my',y+'px');
- flota.dataset.mascX=x;flota.dataset.mascY=y;
+ flota.dataset.mascX=x;flota.dataset.mascY=y;flota.dataset.mascL=p.l;
  ubicarGlobo();
 }
 function ubicarGlobo(){
@@ -421,7 +431,7 @@ function montar(){
  if(flota&&document.body.contains(flota))return flota;
  if(!document.getElementById('mascCss')){const s=document.createElement('style');s.id='mascCss';s.textContent=css;document.head.appendChild(s)}
  flota=document.createElement('div');flota.className='mascFlota';flota.id='mascFlota';flota.hidden=true;
- flota.innerHTML='<span class="mAura" aria-hidden="true"></span><button type="button" id="mascFig"></button><span class="mPunto" aria-hidden="true"></span>';
+ flota.innerHTML='<span class="mAura" aria-hidden="true"></span><button type="button" id="mascFig"></button><span class="mPunto" aria-hidden="true"></span><span class="mascPista" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2.1 0 3.6 1.2 4.6 2.7C12 6.2 13.5 5 15.6 5 19 5 21.1 8.4 19.6 11.8 17.5 16.4 12 21 12 21z" fill="currentColor"/></svg>Haz clic para hacerle cariño</span>';
  globo=document.createElement('div');globo.className='mascGlobo';globo.id='mascGlobo';globo.setAttribute('role','status');globo.setAttribute('aria-live','polite');
  flota.dataset.sxAjustes='1';globo.dataset.sxAjustes='1'; /* sus toques tienen su propio sonido */
  document.body.append(flota,globo);
@@ -437,7 +447,7 @@ function montar(){
    try{localStorage.setItem(POS_K,JSON.stringify({l,b}))}catch(_){}ubicar(true);vibra(6)}};
  flota.addEventListener('pointerup',soltar);flota.addEventListener('pointercancel',soltar);
  flota.addEventListener('click',e=>{if(mov){e.preventDefault();e.stopPropagation();mov=false;return}
-  cerrarGlobo(true);abrirVista()},true);
+  const pista=!!e.target.closest('.mascPista');cerrarGlobo(true);abrirVista();if(pista&&hacerCarino)setTimeout(hacerCarino,280)},true);
  globo.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('mCierra')){cerrarGlobo();return}
   if(b.dataset.mp==='animos'){cerrarGlobo();abrirTabla()}
@@ -452,20 +462,21 @@ function decir(t,d){
  const P=PERS[tipo];
  globo.innerHTML=`<small>${P.n} (${P.sci})</small><b></b><p></p><button type="button" class="mCierra" aria-label="Cerrar mensaje">×</button>`;
  globo.querySelector('b').textContent=t;globo.querySelector('p').textContent=d;
- flota.classList.remove('mTiene');globo.classList.add('on');ubicarGlobo();avivar(9000);
+ flota.classList.remove('mTiene');flota.classList.add('mHabla');globo.classList.add('on');ubicarGlobo();avivar(9000);
 }
-function cerrarGlobo(silencio){if(!globo||!globo.classList.contains('on'))return;globo.classList.remove('on');if(!silencio)vibra(4);avivar(1500)}
+function cerrarGlobo(silencio){if(!globo||!globo.classList.contains('on'))return;globo.classList.remove('on');flota.classList.remove('mHabla');if(!silencio)vibra(4);avivar(1500)}
 
 function pintar(){
  if(!montar())return;
  if(!tipo)tipo=elegida();
  if(!tipo){flota.hidden=true;cerrarGlobo(true);bienvenida();return}
  const nuevo=flota.hidden;flota.hidden=false;if(nuevo)ubicar(false);
+ const pi=flota.querySelector('.mascPista');if(pi)pi.hidden=diasDeUso(ultimo.hoy)>=2;
  const e=animo(ultimo.p,ultimo.hist,ultimo.hoy),P=PERS[tipo];
  flota.classList.toggle('mQuieto',ajus().mov===false);
  const fig=document.getElementById('mascFig'),k=tipo+':'+e;
  if(fig.dataset.mascK!==k){fig.innerHTML=svg(tipo,e);fig.dataset.mascK=k} /* no se redibuja si nada cambió */
- flota.dataset.mascE=e;
+ flota.dataset.mascE=e;flota.dataset.mascT=tipo;
  fig.setAttribute('aria-label',`${P.n} te acompaña. Ánimo: ${EST_N[e].toLowerCase()}. Tócala para abrirla en grande; arrástrala para moverla.`);
  if(vistaAbierta())pintarVista();
 }
@@ -523,6 +534,7 @@ function abrirVista(){
   const fig=vista.querySelector('.mvFig');
   const carino=()=>{const s=fig.querySelector('svg');if(s&&!quieto()){s.classList.remove('mToque','mSube','mDespierta');void s.getBoundingClientRect();s.classList.add(Math.random()<.5?'mToque':'mDespierta')}
    corazones(fig);risa();vibra([8,40,8]);vivoVista()};
+  hacerCarino=carino;
   fig.addEventListener('click',carino);fig.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();carino()}});
   vista.addEventListener('click',e=>{
    if(e.target===vista||e.target.closest('.mCierra')){cerrarVista();return}
