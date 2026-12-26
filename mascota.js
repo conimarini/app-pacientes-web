@@ -429,6 +429,8 @@ const perfilLocal=()=>{if(!DEMO())return 'me';try{return localStorage.getItem('n
 const CLAVE=()=>perfilLocal()+':nut-mascota';
 function elegida(){
  const n=window.NUT_PERFIL&&window.NUT_PERFIL.mascota;if(PERS[n])return n;
+ /* si la nube respondió que aún no tiene personaje (cuenta nueva o reiniciada por Constanza), se elige de nuevo aunque el teléfono recuerde uno */
+ if(!DEMO()&&window.NUT_PERFIL&&window.NUT_PERFIL.mascotaLeida)return null;
  try{const g=JSON.parse(localStorage.getItem(CLAVE())||'null');if(PERS[g])return g}catch(_){}
  return null;
 }

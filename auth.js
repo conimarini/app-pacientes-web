@@ -286,7 +286,7 @@ function abrir(ficha){
  if(iniciada)return;iniciada=true;
  if(Array.isArray(ficha.eq)&&ficha.eq.length)window.NUT_EQ=ficha.eq;
  MAPA={por:ficha.por||{},sup:ficha.sup||{},profInbody:new Set(ficha.prof||[])};
- window.NUT_PERFIL=Object.assign({},ficha.pauta,{n:ficha.nombre,ini:iniciales(ficha.nombre),mascota:ficha.mascota||null});
+ window.NUT_PERFIL=Object.assign({},ficha.pauta,{n:ficha.nombre,ini:iniciales(ficha.nombre),mascota:ficha.mascota||null,mascotaLeida:!!ficha.mascotaLeida});
  ['sup','notas','hidSi','inbody'].forEach(k=>{if(!Array.isArray(window.NUT_PERFIL[k]))window.NUT_PERFIL[k]=[]});
  A.hidden=true;A.innerHTML='';
  window.NUT_INICIAR();
@@ -317,7 +317,7 @@ async function flujo(){
    /* ajustes que Constanza dejó para esta paciente (tabla del archivo 006; si aún no existe, la app usa los de siempre) */
    pedir('/rest/v1/ajustes_paciente?select=*&paciente_id=eq.'+uid).catch(e=>{if(e instanceof ErrRed)throw e;return []}),
    /* personaje que la acompaña (columna del archivo 009; si aún no existe, la app le pide elegirlo y lo guarda en el teléfono) */
-   pedir('/rest/v1/pacientes?select=mascota&id=eq.'+uid).catch(e=>{if(e instanceof ErrRed)throw e;return []})]);
+   pedir('/rest/v1/pacientes?select=mascota&id=eq.'+uid).catch(e=>{if(e instanceof ErrRed)throw e;return null})]);
   if((!pa||!pa.length)&&window.NUT_PRO){pantallaPro();return}
   if(!pa||!pa.length){pantallaMensaje('Tu cuenta aún no tiene pauta',`Constanza todavía no carga tu pauta en la app. <a href="${WA}" target="_blank" rel="noopener">Escríbele</a> y te avisa cuando esté lista.`);return}
   const P=pautaDesdeFilas(pa[0]);
@@ -325,7 +325,7 @@ async function flujo(){
   if(!pautaValida(P.pauta)){pantallaMensaje('Tu pauta no se pudo abrir',`Hay un problema con tu pauta en la app. <a href="${WA}" target="_blank" rel="noopener">Avísale a Constanza</a> para que la revise.`);return}
   const evals=(inb||[]).map(inbodyDesdeFila);
   P.pauta.inbody=evals.filter((e,i)=>inb[i].registrado_por==='profesional');
-  const ficha={nombre:f[0].nombre,mascota:(mas&&mas[0]&&mas[0].mascota)||null,pauta:P.pauta,por:P.por,sup:P.sup,prof:P.pauta.inbody.map(e=>e.f),eq:equivDesdeFilas(grp)};
+  const ficha={nombre:f[0].nombre,mascota:(mas&&mas[0]&&mas[0].mascota)||null,mascotaLeida:Array.isArray(mas)&&mas.length>0,pauta:P.pauta,por:P.por,sup:P.sup,prof:P.pauta.inbody.map(e=>e.f),eq:equivDesdeFilas(grp)};
   /* lo guardado en la nube pasa al teléfono (salvo lo que aún no se alcanza a subir) */
   const porId=Object.fromEntries(Object.entries(P.por).map(([k,v])=>[v,k])),supId=Object.fromEntries(Object.entries(P.sup).map(([k,v])=>[v,k]));
   const rh=(regs||[]).find(r=>r.fecha===h)||{};
