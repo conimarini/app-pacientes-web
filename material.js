@@ -90,7 +90,7 @@ function programarDemo(av){
   a.enviados=ven.length;LS.set(KD,d);
   if(ven.length&&'Notification' in window&&Notification.permission==='granted'&&'serviceWorker' in navigator){
    try{const reg=await navigator.serviceWorker.ready;
-    await reg.showNotification(a.titulo,{body:a.cuerpo,icon:'icons/icon-192-v3.png',badge:'icons/badge-96-v2.png',tag:'mat-'+a.mid,data:{url:'./?mat='+a.mid}})}catch(_){}
+    await reg.showNotification(a.titulo,{body:a.cuerpo,icon:'icons/icon-192-v4.png',badge:'icons/badge-96-v2.png',tag:'mat-'+a.mid,data:{url:'./?mat='+a.mid}})}catch(_){}
   }
   if(PRO_EL&&PRO_EL.isConnected)pintarPro();
  },ms);
@@ -301,7 +301,7 @@ async function pintarForm(){
   ${F.avisar?`<label class="fLbl" for="mTit">Título del aviso</label><input id="mTit" class="mIn" maxlength="80" value="${esc(F.titulo)}">
   <label class="fLbl" for="mCue">Texto del aviso</label><textarea id="mCue" class="mIn" maxlength="200" rows="2">${esc(F.cuerpo)}</textarea>
   <span class="fLbl">Así les llegará</span>
-  <div class="mNoti" aria-label="Vista previa del aviso"><img src="icons/icon-192-v3.png" alt=""><div><b>${esc(F.titulo)}</b><span>${esc(F.cuerpo)}</span></div><small>ahora</small></div>`:''}`;
+  <div class="mNoti" aria-label="Vista previa del aviso"><img src="icons/icon-192-v4.png" alt=""><div><b>${esc(F.titulo)}</b><span>${esc(F.cuerpo)}</span></div><small>ahora</small></div>`:''}`;
  if(F.modo==='nuevo'){
   el.innerHTML=`<div class="mF"><h3 style="font-size:19px">Material nuevo</h3>
    <label class="fLbl" for="mT">Nombre del material</label><input id="mT" class="mIn" maxlength="120" placeholder="Ej.: Guía de colaciones para el verano" value="${esc(F.t)}">
