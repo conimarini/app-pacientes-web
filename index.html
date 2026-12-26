@@ -7,8 +7,8 @@
 <meta name="description" content="App de acompañamiento nutricional de Constanza Marini, Nutrición Metabólica.">
 <meta name="theme-color" content="#0f6b3e">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png" type="image/png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192-v2.png" type="image/png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-v2.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PautApp">
@@ -1438,7 +1438,7 @@ async function probarAviso(){
  const reg=await regSW();
  if(!reg){pmsg('Este navegador no permite avisos.');return}
  pmsg('Te llegará un aviso de prueba en 5 segundos.');
- setTimeout(()=>reg.showNotification('Aviso de prueba',{body:'Así te llegarán tus recordatorios de comida.',icon:'icons/icon-192.png',badge:'icons/badge-96.png',tag:'prueba'}),5000);
+ setTimeout(()=>reg.showNotification('Aviso de prueba',{body:'Así te llegarán tus recordatorios de comida.',icon:'icons/icon-192-v2.png',badge:'icons/badge-96-v2.png',tag:'prueba'}),5000);
 }
 
 function estadoAvisos(){
@@ -1458,7 +1458,7 @@ function estadoAvisos(){
 }
 
 /* Respaldo: si no hay servidor, avisa mientras la app está abierta */
-const notificar=async x=>{const reg=await regSW();if(reg)reg.showNotification(x.title,{body:x.body,icon:'icons/icon-192.png',badge:'icons/badge-96.png',tag:x.title})};
+const notificar=async x=>{const reg=await regSW();if(reg)reg.showNotification(x.title,{body:x.body,icon:'icons/icon-192-v2.png',badge:'icons/badge-96-v2.png',tag:x.title})};
 function aguaLocal(){
  if(!aguaAviso()||aguaOk())return;
  const a=AJ.agua,hm=hmAhora();if(hm<a.desde||hm>=a.hasta)return;
@@ -1474,7 +1474,7 @@ function avisoLocal(){
  const d=new Date(),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),k='nut-local-'+hoy()+'-'+hm;
  avisosItems().filter(x=>!x.k&&x.t===hm&&(!x.d||x.d.includes(d.getDay()))&&!(x.si&&x.si.every(z=>dia.s[z.slice(4)]))).forEach(async x=>{
   try{if(localStorage.getItem(k+x.title))return;localStorage.setItem(k+x.title,'1')}catch(_){}
-  const reg=await regSW();if(reg)reg.showNotification(x.title,{body:x.body,icon:'icons/icon-192.png',badge:'icons/badge-96.png',tag:x.title});
+  const reg=await regSW();if(reg)reg.showNotification(x.title,{body:x.body,icon:'icons/icon-192-v2.png',badge:'icons/badge-96-v2.png',tag:x.title});
  });
 }
 
