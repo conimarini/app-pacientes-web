@@ -12,24 +12,37 @@ const META=80; /* meta mayor del día: al menos 80% de la pauta (el calendario l
 const PREMIOS=[
  {d:0},
  {d:3,acc:'brote'},
- {d:7,acc:'bufanda'},
+ {d:7,acc:'gorra'},
  {d:14,acc:'lentes'},
- {d:21,acc:'flores'},
- {d:30,acc:'medalla'},
- {d:45,acc:'chef'},
+ {d:21,acc:'audifonos'},
+ {d:30,acc:'vaso'},
+ {d:45,acc:'medalla'},
  {d:60,acc:'corona'}
 ];
 const ACC={
  brote:{n:'Brote en la cabeza',s:'cab'},
- bufanda:{n:'Bufanda morada',s:'cue'},
+ gorra:{n:'Gorra',s:'cab'},
  lentes:{n:'Lentes de sol',s:'ojo'},
- flores:{n:'Corona de flores',s:'cab'},
- medalla:{n:'Medalla de oro',s:'cue'},
- chef:{n:'Gorro de chef',s:'cab'},
- corona:{n:'Corona dorada',s:'cab'}
+ audifonos:{n:'Audífonos',s:'cab'},
+ vaso:{n:'Vaso térmico',s:'mano'},
+ medalla:{n:'Medalla de oro',s:'cuello'},
+ corona:{n:'Corona de oro',s:'cab'},
+ /* ideas para sumar más adelante (aún no se ganan; Constanza elige cuáles entran) */
+ zapatillas:{n:'Zapatillas blancas',s:'pies'},
+ reloj:{n:'Reloj inteligente',s:'reloj'},
+ pescador:{n:'Gorro pescador',s:'cab'},
+ cintillo:{n:'Cintillo deportivo',s:'frente'}
 };
-/* dónde va cada accesorio en cada bacteria (coordenadas del dibujo de mascota.js) */
-const ANC={bifi:{cab:[60,54,26],ojo:[60,82],cue:[60,97,34]},lacto:{cab:[60,19,30],ojo:[60,60],cue:[60,80,42]},akki:{cab:[58,52,30],ojo:[60,78],cue:[60,96,54]}};
+/* orden en que se dibujan (lo de la cabeza queda encima) */
+const CAPAS=['pies','cuello','mano','reloj','frente','ojo','cab'];
+/* dónde va cada accesorio en cada bacteria, con la forma de su cuerpo (coordenadas del dibujo de mascota.js).
+   cab: [centro x, parte de arriba de la cabeza, ancho, alto] para que todo lo de la cabeza calce con ella.
+   ojo: [x, y, tamaño]. cuello: [x, y, ancho, tamaño de la medalla]. mano/izq: x del hombro derecho/izquierdo (null si no tiene brazos). pies: [x1, x2, y]. */
+const ANC={
+ bifi:{cab:[60,53,.92,.95],ojo:[60,82,1.15],cuello:[60,97,22,.72],mano:null,izq:null,pies:[51,69,109]},
+ lacto:{cab:[60,18,1,1],ojo:[60,60,1],cuello:[60,76,26,1],mano:80,izq:40,pies:[51,69,110]},
+ akki:{cab:[60,51,1.6,1],ojo:[60,78,1],cuello:[60,95,30,.95],mano:98,izq:22,pies:[46,74,106]}
+};
 
 const DEMO=()=>!window.NUT_PERFIL;
 const $=id=>document.getElementById(id);
@@ -50,6 +63,8 @@ function leer(){
  try{reg=JSON.parse(localStorage.getItem(KEY())||'null')}catch(_){reg=null}
  if(!reg||typeof reg!=='object')reg={};
  reg.d=reg.d||{};reg.w=reg.w||{};reg.eq=reg.eq||{};reg.ins=reg.ins||{};
+ /* cada accesorio en su lugar (los lugares cambiaron con los accesorios nuevos del 27 dic) */
+ {const n={};Object.values(reg.eq).forEach(id=>{if(id&&ACC[id])n[ACC[id].s]=id});reg.eq=n}
  return reg;
 }
 function guardar(){
@@ -142,31 +157,100 @@ function ganadas(C){
  return out;
 }
 
-/* ---------- accesorios sobre la bacteria ---------- */
-function dibAcc(id,t){
+/* ---------- accesorios sobre la bacteria ----------
+   Van dentro de su cuerpo (g.mCuerpo): se mueven, saltan y respiran con ella. Diseños propios, actuales. */
+function manoDe(e,de,sg=1){
+ if(e==='radiante')return [de+sg*11,65];
+ if(['decaido','triste','nublado'].includes(e))return [de+sg*3,101];
+ if(e==='sueno')return [de+sg*7,95];
+ return [de+sg*11,91];
+}
+function dibAcc(id,t,e){
  const a=ANC[t]||ANC.lacto;
- if(id==='brote'){const [x,y]=a.cab;return `<g transform="translate(${x} ${y+1})"><path d="M0 0v-10" stroke="#3f7a12" stroke-width="2.6" stroke-linecap="round"/><path d="M0-8c-3-9-11-11-15-6 3 7 10 9 15 6z" fill="#6EB80D" stroke="#3f7a12" stroke-width="1"/><path d="M0-10c3-9 11-10 15-5-3 7-11 8-15 5z" fill="#17a673" stroke="#0f6b3e" stroke-width="1"/></g>`}
- if(id==='flores'){const [x,y,w]=a.cab,cs=['#ff8fb3','#b57be0','#ffffff','#f2a33a','#ff8fb3'];
-  const fl=cs.map((c,i)=>{const fx=(i-2)*w/4.6,fy=-Math.cos((i-2)/2.4)*3-1;return `<g transform="translate(${fx.toFixed(1)} ${fy.toFixed(1)})">${[0,72,144,216,288].map(g=>`<circle cx="${(Math.cos(g*Math.PI/180)*2.8).toFixed(2)}" cy="${(Math.sin(g*Math.PI/180)*2.8).toFixed(2)}" r="2.5" fill="${c}" stroke="#8e3fc4" stroke-width=".5"/>`).join('')}<circle r="1.6" fill="#f2c230"/></g>`}).join('');
-  return `<g transform="translate(${x} ${y+2})"><path d="M${-w/2} 0q${w/2} -7 ${w} 0" fill="none" stroke="#3f7a12" stroke-width="2.2" stroke-linecap="round"/>${fl}</g>`}
- if(id==='chef'){const [x,y]=a.cab;return `<g transform="translate(${x} ${y+2})"><path d="M-11 0v-8c-5 0-8-4-7-8 1-5 6-6 9-3 1-5 5-7 9-7s8 2 9 7c3-3 8-2 9 3 1 4-2 8-7 8V0z" fill="#fff" stroke="#9aa8a0" stroke-width="1.4" stroke-linejoin="round"/><rect x="-12" y="-4" width="24" height="6" rx="2" fill="#eef3ef" stroke="#9aa8a0" stroke-width="1.3"/><path d="M-4-10v5M4-10v5" stroke="#c9d3cc" stroke-width="1.2" stroke-linecap="round"/></g>`}
- if(id==='corona'){const [x,y]=a.cab;return `<g transform="translate(${x} ${y+2})"><path d="M-13 0l-2-14 8 7 7-11 7 11 8-7-2 14z" fill="#f2c230" stroke="#b9861a" stroke-width="1.5" stroke-linejoin="round"/><rect x="-13" y="-3" width="26" height="4" rx="1.5" fill="#e3ad22"/><circle cx="0" cy="-8" r="2" fill="#8e3fc4"/><circle cx="-8" cy="-5" r="1.4" fill="#6EB80D"/><circle cx="8" cy="-5" r="1.4" fill="#6EB80D"/></g>`}
- if(id==='lentes'){const [x,y]=a.ojo,l=c=>`<rect x="${c-7.5}" y="${y-5.5}" width="15" height="11" rx="5" fill="#241032" fill-opacity=".9" stroke="#8e3fc4" stroke-width="2"/><path d="M${c-4.5} ${y-2.5}l3-1.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>`;
-  return `<g>${l(x-10)}${l(x+10)}<path d="M${x-2.5} ${y-1.5}q2.5-2 5 0" fill="none" stroke="#8e3fc4" stroke-width="2"/><path d="M${x-17.5} ${y-2}l-4-1.5M${x+17.5} ${y-2}l4-1.5" stroke="#8e3fc4" stroke-width="2" stroke-linecap="round"/></g>`}
- if(id==='bufanda'){const [x,y,w]=a.cue,h=w/2;return `<g transform="translate(${x} ${y})"><path d="M${-h-1} -4q${h+1} 6 ${w+2} 0v6q${-h-1} 6 ${-w-2} 0z" fill="#8e3fc4" stroke="#5e1f8c" stroke-width="1.2" stroke-linejoin="round"/><path d="M${-h/2} -1.5v6M0 -.5v6M${h/2} -1.5v6" stroke="#6EB80D" stroke-width="2"/><path d="M${h/2-2} 2l1 14 7-1-2-13z" fill="#7a2fae" stroke="#5e1f8c" stroke-width="1.1" stroke-linejoin="round"/><path d="M${h/2} 12.5l6-.8" stroke="#6EB80D" stroke-width="1.8"/></g>`}
- if(id==='medalla'){const [x,y]=a.cue;return `<g transform="translate(${x} ${y-3})"><path d="M-6 -2l6 8 6-8" fill="none" stroke="#8e3fc4" stroke-width="3.2" stroke-linejoin="round"/><path d="M-2.6 -2l2.6 3.6 2.6-3.6" fill="none" stroke="#6EB80D" stroke-width="1.8"/><circle cy="11" r="6.4" fill="#f2c230" stroke="#b9861a" stroke-width="1.5"/><path d="M0 7.3l1.2 2.5 2.7.3-2 1.8.6 2.7L0 13.2l-2.5 1.4.6-2.7-2-1.8 2.7-.3z" fill="#fff6d0"/></g>`}
+ /* lo de la cabeza: dibujado para una cabeza redonda de radio 20 con la punta en y=0, y ajustado a cada bacteria */
+ const cab=dentro=>{const [x,y,sx,sy]=a.cab;return `<g transform="translate(${x} ${y}) scale(${sx} ${sy})">${dentro}</g>`};
+ if(id==='brote'){ /* brote que nace de su cabeza: va detrás del cuerpo, así el tallo sale desde dentro, y se mece, salta y se marchita con ella */
+  const [x,y,sx,sy]=a.cab,z=Math.min(sx,sy)*1.08;
+  return `<g transform="translate(${x} ${y}) scale(${z})"><g class="pzBrote"><path d="M0 9C.4 0 -.6 -7 .6 -13" fill="none" stroke="#3f7a12" stroke-width="3.2" stroke-linecap="round"/>
+   <path d="M.2 -9.5C-3 -15.5 -10 -16.5 -14 -12.6C-12 -7 -4.5 -6.2 .2 -9.5z" fill="#7cc322" stroke="#3f7a12" stroke-width="1.1" stroke-linejoin="round"/>
+   <path d="M-1.8 -10.4Q-8 -12.8 -13 -12.4" fill="none" stroke="#3f7a12" stroke-width=".8" opacity=".6"/>
+   <path d="M.6 -12.6C3.5 -20 12 -22.5 16.5 -18C13.5 -11.5 5.5 -9.6 .6 -12.6z" fill="#8fd43a" stroke="#3f7a12" stroke-width="1.1" stroke-linejoin="round"/>
+   <path d="M2.6 -13.6Q9 -17.6 13.6 -18" fill="none" stroke="#3f7a12" stroke-width=".8" opacity=".6"/></g></g>`}
+ if(id==='gorra'){ /* gorra (jockey) crema con visera morada */
+  return cab(`<path d="M-18.5 11.5C-19 -1 -10 -5.5 0 -5.5S19 -1 18.5 11.5z" fill="#f3ede3" stroke="#cfc4b4" stroke-width="1.1"/>
+   <path d="M0 -5.5V10M-9.5 -3.6Q-12 3 -12.6 11M9.5 -3.6Q12 3 12.6 11" fill="none" stroke="#d9cfbf" stroke-width="1"/>
+   <circle cy="-5.6" r="1.8" fill="#8e3fc4"/>
+   <rect x="-6" y="2.6" width="12" height="5.2" rx="1.6" fill="#8e3fc4"/><path d="M-3.4 5.2l2 1.6 4-3.4" fill="none" stroke="#6EB80D" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+   <path d="M-21 11.2Q0 21.5 21 11.2Q0 15.2 -21 11.2z" fill="#6c2a9c" stroke="#4e1c74" stroke-width="1"/>
+   <path d="M-15 14.2Q0 19 15 14.2" fill="none" stroke="#000" stroke-opacity=".12" stroke-width="2.4"/>`)}
+ if(id==='audifonos'){ /* audífonos inalámbricos de diadema, plateados con almohadillas lila */
+  return cab(`<path d="M-20.5 17C-23 -9 23 -9 20.5 17" fill="none" stroke="#3a3a44" stroke-width="5.2" stroke-linecap="round"/>
+   <path d="M-20.5 17C-23 -9 23 -9 20.5 17" fill="none" stroke="#d5d8de" stroke-width="3" stroke-linecap="round"/>
+   <path d="M-12 -2.4Q0 -6.2 12 -2.4" fill="none" stroke="#ffffff" stroke-opacity=".7" stroke-width="1.2" stroke-linecap="round"/>
+   ${[-1,1].map(sg=>`<g transform="translate(${sg*21} 22)"><rect x="-5.4" y="-10" width="10.8" height="20" rx="5.2" fill="#c3a8ea" stroke="#8e6cc4" stroke-width="1.1"/><rect x="${sg>0?-.4:-5.4}" y="-8" width="5.8" height="16" rx="2.9" fill="#e9e2f6"/><circle cx="${sg*2.6}" cy="-5.6" r="1" fill="#fff" opacity=".8"/></g>`).join('')}`)}
+ if(id==='corona'){ /* corona de oro con piedras de colores de la marca */
+  return cab(`<path d="M-17 9.5L-19 -8.5L-9.5 -1.5L0 -13.5L9.5 -1.5L19 -8.5L17 9.5z" fill="#f2c230" stroke="#b9861a" stroke-width="1.4" stroke-linejoin="round"/>
+   <path d="M-15.5 -4.5L-9.5 -1.5L0 -10.5L9.5 -1.5L15.5 -4.5" fill="none" stroke="#fff3c4" stroke-width="1.1" opacity=".8" stroke-linejoin="round"/>
+   <rect x="-18" y="4.6" width="36" height="6" rx="2" fill="#e3ad22" stroke="#b9861a" stroke-width="1"/>
+   <circle cy="7.6" r="2.3" fill="#8e3fc4"/><circle cx="-10" cy="7.6" r="1.8" fill="#6EB80D"/><circle cx="10" cy="7.6" r="1.8" fill="#6EB80D"/>
+   <circle cy="-13.5" r="2.2" fill="#fff3c4" stroke="#b9861a" stroke-width=".8"/><circle cx="-19" cy="-8.5" r="1.8" fill="#fff3c4" stroke="#b9861a" stroke-width=".8"/><circle cx="19" cy="-8.5" r="1.8" fill="#fff3c4" stroke="#b9861a" stroke-width=".8"/>`)}
+ if(id==='pescador'){ /* gorro pescador (bucket) arena */
+  return cab(`<path d="M-15 9C-16 -5 -9 -8 0 -8S16 -5 15 9z" fill="#e7dcc8" stroke="#bfae8f" stroke-width="1.1"/>
+   <path d="M-15.4 4.6h30.8" stroke="#8e3fc4" stroke-width="3"/>
+   <path d="M-23 14.5Q-21 7.5 -15 8.5H15Q21 7.5 23 14.5Q0 19 -23 14.5z" fill="#ddd0b8" stroke="#bfae8f" stroke-width="1.1"/>
+   ${[-10,-5,0,5,10].map(xx=>`<path d="M${xx} -6.5V8" stroke="#cbbb9d" stroke-width=".8"/>`).join('')}`)}
+ if(id==='cintillo'){ /* cintillo deportivo en la frente */
+  const [x,y,z]=a.ojo;
+  return `<g transform="translate(${x} ${y-13*z}) scale(${z})"><path d="M-20 -1.5Q0 -6 20 -1.5V4Q0 -.5 -20 4z" fill="#8e3fc4"/><path d="M-20 1.2Q0 -3.2 20 1.2" fill="none" stroke="#6EB80D" stroke-width="1.4"/></g>`}
+ if(id==='lentes'){ /* lentes de sol retro, marco dorado y cristal degradado */
+  const [x,y,z]=a.ojo,gid='pzLen'+t+(e||'');
+  const l=c=>`<rect x="${c-7.6}" y="-5.6" width="15.2" height="11.6" rx="4.6" fill="url(#${gid})" stroke="#c9962a" stroke-width="1.5"/><path d="M${c-4.6} -3l3.4-1.4" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".75"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${z})"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b1a56"/><stop offset="1" stop-color="#b9632f"/></linearGradient></defs>
+   ${l(-10)}${l(10)}<path d="M-2.4 -1.8q2.4-2 4.8 0" fill="none" stroke="#c9962a" stroke-width="1.6"/><path d="M-17.6 -2.6l-3.4-1.2M17.6 -2.6l3.4-1.2" stroke="#c9962a" stroke-width="1.6" stroke-linecap="round"/></g>`}
+ if(id==='vaso'){ /* vaso térmico de moda, con bombilla; lo lleva en la mano (o a su lado si no tiene manos) */
+  let px,py;if(a.mano==null){px=86;py=104}else{const [mx,my]=manoDe(e,a.mano);px=mx+1;py=my+2}
+  return `<g transform="translate(${px} ${py})"><path d="M0.6 -24.5l2.2 -6.4" stroke="#6EB80D" stroke-width="1.8" stroke-linecap="round"/>
+   <rect x="-6.4" y="-25.2" width="12.8" height="4.4" rx="1.8" fill="#e8e2ea"/>
+   <path d="M-5.8 -21h11.6l-1.4 19.6a2 2 0 01-2 1.9h-4.8a2 2 0 01-2-1.9z" fill="#b8a0de"/>
+   <path d="M5.4 -17.6h2.2a2.6 2.6 0 012.6 2.6v4.6a2.6 2.6 0 01-2.6 2.6h-2.6" fill="none" stroke="#9a80c6" stroke-width="1.8"/>
+   <path d="M-3.6 -18.6v15" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".5"/><rect x="-5.6" y="-12" width="11.2" height="2.4" fill="#9a80c6" opacity=".6"/></g>`}
+ if(id==='reloj'){ /* reloj inteligente en la muñeca izquierda */
+  let px,py;if(a.izq==null){px=46;py=74}else{const [mx,my]=manoDe(e,a.izq,-1);px=mx+(mx<a.izq?2.4:-2.4)*.6;py=my-2}
+  return `<g transform="translate(${px} ${py})"><rect x="-2.4" y="-6.5" width="4.8" height="13" rx="2" fill="#2b2833"/><rect x="-4" y="-4" width="8" height="8" rx="2.4" fill="#1c1a22" stroke="#c9ccd2" stroke-width="1"/><rect x="-2.6" y="-2.6" width="5.2" height="5.2" rx="1.4" fill="#6EB80D" opacity=".9"/><path d="M-1.2 .4l1 1 1.8-2" fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round"/></g>`}
+ if(id==='medalla'){ /* cadena dorada con medalla de oro */
+  const [x,y,w,z]=a.cuello,h=w/2;
+  return `<g transform="translate(${x} ${y})"><path d="M${-h} -5Q${-h*.3} 6 0 9Q${h*.3} 6 ${h} -5" fill="none" stroke="#c9962a" stroke-width="2.2" stroke-linecap="round"/>
+   <path d="M${-h} -5Q${-h*.3} 6 0 9Q${h*.3} 6 ${h} -5" fill="none" stroke="#f3d27a" stroke-width="1.2" stroke-dasharray="1.6 1.4" stroke-linecap="round"/>
+   <g transform="translate(0 ${9+6.6*z}) scale(${z})"><circle r="7" fill="#f2c230" stroke="#b9861a" stroke-width="1.4"/><circle r="4.8" fill="none" stroke="#fff3c4" stroke-width="1" opacity=".8"/>
+   <path d="M0 -3.4l1 2.2 2.4.3-1.8 1.6.5 2.4L0 1.9l-2.1 1.1.5-2.4-1.8-1.6 2.4-.3z" fill="#fff3c4"/></g></g>`}
+ if(id==='zapatillas'){ /* zapatillas blancas con franja verde */
+  const [x1,x2,y]=a.pies;
+  const z=xx=>`<g transform="translate(${xx} ${y})"><path d="M-8 1.5C-8.5 -4 -3 -5.2 1 -4.2C4 -3.4 8.5 -2 8.5 1.5V3.4H-8z" fill="#fbfbfb" stroke="#c9ccd2" stroke-width="1"/><rect x="-8.4" y="2" width="17.2" height="2.6" rx="1.3" fill="#e3e5e9"/><path d="M-3 -1.2Q1 -2.6 5 .6" fill="none" stroke="#6EB80D" stroke-width="1.6" stroke-linecap="round"/></g>`;
+  return `<g>${z(x1)}${z(x2)}</g>`}
  return '';
 }
-const equipados=()=>{const eq=leer().eq,C=ultimo;return ['cue','ojo','cab'].map(s=>eq[s]).filter(id=>id&&ACC[id]&&(!C||desbloqueado(id,C)))};
+const equipados=()=>{const eq=leer().eq,C=ultimo;return CAPAS.map(s=>eq[s]).filter(id=>id&&ACC[id]&&(!C||desbloqueado(id,C)))};
 const desbloqueado=(id,C)=>PREMIOS.some((n,i)=>n.acc===id&&i<=C.ni);
 function vestir(svgEl,t,lista){
  if(!svgEl||!t)return;
- const g=svgEl.querySelector(':scope>g[transform^="translate(60 113)"]');if(!g)return;
- const firma=lista.join(',');
- const viejo=g.querySelector(':scope>.pzAcc');
- if(viejo){if(viejo.dataset.pz===firma)return;viejo.remove()}
+ /* dentro del cuerpo, para que se muevan con ella */
+ const g=svgEl.querySelector('g.mCuerpo')||svgEl.querySelector(':scope>g[transform^="translate(60 113)"]');if(!g)return;
+ const e=((svgEl.getAttribute('class')||'').match(/\bm-(\w+)/)||[])[1]||'feliz';
+ const firma=lista.join(',')+':'+e;
+ const viejos=g.querySelectorAll(':scope>.pzAcc');
+ if(viejos.length&&viejos[viejos.length-1].dataset.pz===firma)return;
+ viejos.forEach(v=>v.remove());
  if(!lista.length)return;
- g.insertAdjacentHTML('beforeend',`<g class="pzAcc" data-pz="${firma}">${lista.map(id=>dibAcc(id,t)).join('')}</g>`);
+ const orden=lista.slice().sort((p,q)=>CAPAS.indexOf(ACC[p].s)-CAPAS.indexOf(ACC[q].s));
+ /* el brote va detrás del cuerpo (nace de la cabeza); lo demás, encima */
+ const atras=orden.filter(id=>id==='brote'),encima=orden.filter(id=>id!=='brote');
+ if(atras.length){
+  const html=`<g class="pzAcc pzAtras">${atras.map(id=>dibAcc(id,t,e)).join('')}</g>`;
+  /* justo detrás de la forma del cuerpo (delante de su mucosa o sus ramas) */
+  const cuerpo=[...g.children].find(c=>c.tagName.toLowerCase()!=='g'&&/^url\(#m/.test(c.getAttribute('fill')||''));
+  if(cuerpo)cuerpo.insertAdjacentHTML('beforebegin',html);else g.insertAdjacentHTML('afterbegin',html);
+ }
+ g.insertAdjacentHTML('beforeend',`<g class="pzAcc" data-pz="${firma}">${encima.map(id=>dibAcc(id,t,e)).join('')}</g>`);
 }
 const tipoMasc=()=>window.NUT_MASCOTA&&window.NUT_MASCOTA.tipo?window.NUT_MASCOTA.tipo():null;
 const estadoMasc=()=>{try{return window.NUT_MASCOTA.estado()||'feliz'}catch(_){return 'feliz'}};
@@ -265,6 +349,21 @@ const CSS=`
 .pzAccs{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
 .pzA{border:2px solid var(--line);border-radius:18px;padding:8px 8px 10px;text-align:center;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
 .pzA .f{width:78px;height:86px}.pzA .f svg{width:100%;height:100%;display:block}
+.pzA .f svg{overflow:visible}
+.masc .pzPom{transform-box:fill-box;transform-origin:50% 100%;animation:pzPom 2.2s ease-in-out infinite}
+@keyframes pzPom{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+.masc .pzBrote{transform-box:fill-box;transform-origin:50% 100%;animation:pzBr 2.8s ease-in-out infinite}
+.m-radiante .pzBrote{animation:pzBrS 1.5s cubic-bezier(.3,.7,.4,1) infinite}
+.m-sueno .pzBrote{animation:pzBrZ 4.4s ease-in-out infinite}
+.m-decaido .pzBrote{animation:pzBrD 5.6s ease-in-out infinite}
+.m-triste .pzBrote,.m-nublado .pzBrote{animation:pzBrT2 4s ease-in-out infinite}
+.masc.mToque .pzBrote,.masc.mDespierta .pzBrote,.masc.mSube .pzBrote{animation:pzBrT .9s ease-out 1!important}
+@keyframes pzBr{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(8deg)}}
+@keyframes pzBrS{0%,100%{transform:rotate(0) scale(1,1)}12%{transform:rotate(0) scale(1.1,.84)}40%{transform:rotate(-5deg) scale(.94,1.12)}70%{transform:rotate(6deg) scale(1.08,.88)}85%{transform:rotate(-3deg) scale(1,1)}}
+@keyframes pzBrZ{0%,100%{transform:rotate(14deg)}50%{transform:rotate(19deg)}}
+@keyframes pzBrD{0%,100%{transform:rotate(24deg) scale(1,.94)}50%{transform:rotate(29deg) scale(1,.92)}}
+@keyframes pzBrT2{0%,100%{transform:rotate(38deg) scale(1,.9)}50%{transform:rotate(42deg) scale(1,.88)}}
+@keyframes pzBrT{0%{transform:rotate(0)}18%{transform:rotate(-20deg) scale(1.06,.9)}42%{transform:rotate(16deg) scale(.96,1.08)}66%{transform:rotate(-8deg)}84%{transform:rotate(4deg)}100%{transform:rotate(0)}}
 .pzA b{font-size:14px;line-height:1.2}
 .pzA small{font-size:12px;color:var(--mut);line-height:1.2}
 .pzA button{min-height:36px;border-radius:999px;padding:0 12px;font-size:13px;font-weight:700;background:var(--g2);color:var(--gt);margin-top:2px}
@@ -378,7 +477,8 @@ function secRecompensas(C){
   const id=n.acc,ok=i<=C.ni,puesto=ok&&eq[ACC[id].s]===id,falta=n.d-C.reg;
   return `<div class="pzA${ok?'':' bloq'}${puesto?' puesto':''}"><span class="f">${t?figura(t,'feliz',[id]):''}</span><b>${ACC[id].n}</b>
   ${ok?`<button type="button" data-pz-acc="${id}" aria-pressed="${puesto}">${puesto?'Puesto · quitar':'Ponérselo'}</button>`:`<small>Con ${n.d} días registrados${falta>0?' · te faltan '+falta:''}</small>`}</div>`}).join('');
- return `<section class="pzS"><h3>Recompensas para ${escH(nombre)}</h3><p>Cada día que registras cuenta y nunca se pierde. Llevas ${C.reg} ${C.reg===1?'día':'días'} con registro y ${premiosGanados(C)} de 7 premios. Puedes ponerle uno en la cabeza, uno en los ojos y uno en el cuello.</p><div class="pzAccs">${items}</div></section>`;
+ return `<section class="pzS"><h3>Recompensas para ${escH(nombre)}</h3><p>Cada día que registras cuenta y nunca se pierde. Llevas ${C.reg} ${C.reg===1?'día':'días'} con registro y ${premiosGanados(C)} de 7 premios. Puedes ponerle uno en la cabeza, unos lentes, una medalla y algo en la mano.</p><div class="pzAccs">${items}</div>
+</section>`;
 }
 function secInsignias(C){
  const g=ganadas(C);
