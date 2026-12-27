@@ -1457,27 +1457,28 @@ function horaDe(c){
 /* ===== Los avisos los escribe la mascota que eligió la paciente (Bifi, Lacto o Akki), como si le hablara =====
    Bifi: alegre y con energía. Lacto: tranquila y cercana. Akki: protectora y cariñosa.
    Sin mascota elegida, los avisos van con el texto neutro de la app. */
+/* Emojis: como en un chat real, uno por aviso como máximo y solo donde suma (pedido de Constanza, Dec 27) */
 const VOZ={
  bifi:{n:'Bifi',
-  comida:q=>[`¡Hora de ${q}!`,`Ya me dio hambre. Es hora de ${q}: cuando comas, regístralo en tu app y me lleno de energía.`],
-  agua:h=>['¿Un vasito de agua?',`Llevas ${h} sin registrar agua y me estoy secando. Toma un vaso y márcalo en tu app.`],
-  sup:(t,l)=>[`¡${t}!`,`No se te olvide: ${l}. Márcalo en tu app y seguimos con todo.`],
-  metas:m=>['¡Revisemos tu semana!',`Quiero ver todo lo que lograste. Marca los días que cumpliste: ${m}.`],
-  prueba:['¡Hola, soy Bifi!','Así te voy a ir a buscar para tus comidas, tu agua y tus suplementos.'],
-  mat:'Te traigo algo nuevo'},
+  comida:q=>[`¡Hora de ${q}!`,`Ya me dio hambre 😋 Es hora de ${q}: cuando comas, regístralo en tu app y me lleno de energía.`],
+  agua:h=>['¿Un vasito de agua?',`Llevas ${h} sin registrar agua y me estoy secando 🥺 Toma un vaso y márcalo en tu app.`],
+  sup:(t,l)=>[`¡${t}!`,`Recuerda ${l}. Márcalo en tu app y seguimos con todo 💪`],
+  metas:m=>['¡Revisemos tu semana!',`Quiero ver todo lo que lograste 🤩 Marca los días que cumpliste: ${m}.`],
+  prueba:['¡Hola, soy Bifi! 👋','Así te voy a ir a buscar para tus comidas, tu agua y tus suplementos.'],
+  mat:'Te traigo algo nuevo 🎁'},
  lacto:{n:'Lacto',
-  comida:q=>[`Hora de ${q}`,`Ya es hora de ${q}. Con calma: cuando comas, regístralo en tu app y seguimos juntos.`],
-  agua:h=>['Una pausa para el agua',`Pasaron ${h} sin que registres agua. Tomemos un vaso y lo marcas en tu app.`],
+  comida:q=>[`Hora de ${q}`,`Ya es hora de ${q}. Con calma: cuando comas, regístralo en tu app y seguimos juntos 💚`],
+  agua:h=>['Una pausa para el agua',`Pasaron ${h} sin que registres agua y me estoy secando 😢 Tomemos un vaso y lo marcas en tu app.`],
   sup:(t,l)=>[t,`Es el momento de ${l}. Márcalo en tu app cuando lo tomes.`],
   metas:m=>['¿Cómo te fue esta semana?',`Revisemos tus metas: ${m}. Marca los días que cumpliste.`],
-  prueba:['Hola, soy Lacto','Así te voy a ir a buscar, a la hora de cada cosa de tu pauta.'],
+  prueba:['Hola, soy Lacto 👋','Así te voy a ir a buscar, a la hora de cada cosa de tu pauta.'],
   mat:'Te dejé algo nuevo'},
  akki:{n:'Akki',
-  comida:q=>[`Es hora de ${q}`,`Te cuido desde adentro y vengo a recordarte que ya es hora de ${q}. Regístralo en tu app cuando comas.`],
-  agua:h=>['Hora de un vaso de agua',`Llevas ${h} sin registrar agua. Un vaso me ayuda a cuidarte; márcalo en tu app.`],
+  comida:q=>[`Es hora de ${q}`,`Te cuido desde adentro y vengo a recordarte que ya es hora de ${q}. Regístralo en tu app cuando comas 🤗`],
+  agua:h=>['Hora de un vaso de agua',`Llevas ${h} sin registrar agua y me estoy secando 😢 Un vaso me ayuda a cuidarte; márcalo en tu app.`],
   sup:(t,l)=>[t,`Vengo a recordarte ${l}. Márcalo en tu app cuando lo tomes.`],
-  metas:m=>['Revisemos tu semana',`Me encanta ver tu esfuerzo. Marca los días que cumpliste: ${m}.`],
-  prueba:['Hola, soy Akki','Así te voy a ir a buscar para cuidarte a la hora de tu pauta.'],
+  metas:m=>['Revisemos tu semana',`Me encanta ver tu esfuerzo 🥰 Marca los días que cumpliste: ${m}.`],
+  prueba:['Hola, soy Akki 👋','Así te voy a ir a buscar para cuidarte a la hora de tu pauta.'],
   mat:'Material nuevo para ti'}
 };
 const voz=()=>{const M=window.NUT_MASCOTA,k=(M&&M.tipo&&M.tipo())||load('nut-mascota',null);return k&&VOZ[k]?Object.assign({k},VOZ[k]):null};
@@ -1493,7 +1494,7 @@ function guardarYo(){
 }
 function avisoComida(c){
  const q=horaDe(c),p=c.it.map(([g,n,t])=>por(n)+' p. '+(t||G[g].n).toLowerCase()),lst=yLista(p),v=voz();
- const [t,b]=v?v.comida(q):['Hora de '+q,`Recuerda que ya es hora de ${q}. Regístralo en tu app.`];
+ const [t,b]=v?v.comida(q):['Hora de '+q,`Recuerda que ya es hora de ${q}. Regístralo en tu app 🙂`];
  const cuerpo=lst?b+' Te toca: '+lst+'.':b;
  return {title:conNombre(v,t),body:cuerpo.length>295?b:cuerpo};
 }
