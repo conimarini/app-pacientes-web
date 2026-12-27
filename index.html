@@ -478,6 +478,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .avr input[type=time]::-webkit-date-and-time-value{text-align:center}
 .avr.off input[type=time]{opacity:.45}
 .avN{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:start;margin-top:10px;padding:10px 12px;border-radius:18px;background:var(--g2);border:1px solid var(--line)}
+.avEt{margin:12px 0 -4px;font-size:13px;font-weight:700;color:var(--mut)}
 .avN img{width:40px;height:40px;border-radius:50%}
 .avN b{display:block;font-size:15px}.avN span{display:block;font-size:14px;line-height:1.35;color:var(--mut)}
 /* Ventana para activar los avisos (al abrir la app desde la pantalla de inicio) */
@@ -487,6 +488,8 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .avBanda p{margin:0;font-size:14px;line-height:1.35;font-weight:600;color:var(--ink)}
 .avBanda .btn{width:auto;margin:0;min-height:44px;padding:0 14px;font-size:14px;white-space:nowrap}
 .avBanda.sinI{grid-template-columns:minmax(0,1fr) auto}
+.avFoco{animation:avFoco 1.3s ease-in-out 2;border-radius:18px}
+@keyframes avFoco{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 4px var(--acc)}}
 .avPide{position:fixed;inset:0;z-index:64;background:rgba(10,20,14,.62);display:flex;align-items:center;justify-content:center;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .avPc{width:100%;max-width:400px;background:var(--card);color:var(--ink);border-radius:26px;padding:22px 20px 16px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:avSube .4s cubic-bezier(.2,.8,.3,1)}
 .avPc h2{font:800 22px/1.2 Outfit,sans-serif;margin:8px 0 6px}
@@ -1457,30 +1460,34 @@ function horaDe(c){
 /* ===== Los avisos los escribe la mascota que eligió la paciente (Bifi, Lacto o Akki), como si le hablara =====
    Bifi: alegre y con energía. Lacto: tranquila y cercana. Akki: protectora y cariñosa.
    Sin mascota elegida, los avisos van con el texto neutro de la app. */
-/* Emojis: como en un chat real, uno por aviso como máximo y solo donde suma (pedido de Constanza, Dec 27) */
+/* Emojis: como en un chat real, uno por aviso como máximo y solo donde suma (pedido de Constanza, Dec 27).
+   Avisos de comida cortos que invitan a entrar: no describen la comida; al tocarlos, la app abre esa comida con sus
+   porciones. Constanza eligió (Dec 27): «¿Vamos con tu almuerzo?» · «Toca aquí y recuerda tu porción».
+   s = «desayuno», «almuerzo», «snack»… */
 const VOZ={
  bifi:{n:'Bifi',
-  comida:q=>[`¡Hora de ${q}!`,`Ya me dio hambre 😋 Es hora de ${q}: cuando comas, regístralo en tu app y me lleno de energía.`],
+  comida:s=>[`¿Vamos con tu ${s}?`,'Toca aquí y recuerda tu porción 😋'],
   agua:h=>['¿Un vasito de agua?',`Llevas ${h} sin registrar agua y me estoy secando 🥺 Toma un vaso y márcalo en tu app.`],
   sup:(t,l)=>[`¡${t}!`,`Recuerda ${l}. Márcalo en tu app y seguimos con todo 💪`],
   metas:m=>['¡Revisemos tu semana!',`Quiero ver todo lo que lograste 🤩 Marca los días que cumpliste: ${m}.`],
   prueba:['¡Hola, soy Bifi! 👋','Así te voy a ir a buscar para tus comidas, tu agua y tus suplementos.'],
   mat:'Te traigo algo nuevo 🎁'},
  lacto:{n:'Lacto',
-  comida:q=>[`Hora de ${q}`,`Ya es hora de ${q}. Con calma: cuando comas, regístralo en tu app y seguimos juntos 💚`],
+  comida:s=>[`¿Vamos con tu ${s}?`,'Toca aquí y recuerda tu porción, con calma 💚'],
   agua:h=>['Una pausa para el agua',`Pasaron ${h} sin que registres agua y me estoy secando 😢 Tomemos un vaso y lo marcas en tu app.`],
   sup:(t,l)=>[t,`Es el momento de ${l}. Márcalo en tu app cuando lo tomes.`],
   metas:m=>['¿Cómo te fue esta semana?',`Revisemos tus metas: ${m}. Marca los días que cumpliste.`],
   prueba:['Hola, soy Lacto 👋','Así te voy a ir a buscar, a la hora de cada cosa de tu pauta.'],
   mat:'Te dejé algo nuevo'},
  akki:{n:'Akki',
-  comida:q=>[`Es hora de ${q}`,`Te cuido desde adentro y vengo a recordarte que ya es hora de ${q}. Regístralo en tu app cuando comas 🤗`],
+  comida:s=>[`¿Vamos con tu ${s}?`,'Toca aquí y recuerda tu porción 🤗'],
   agua:h=>['Hora de un vaso de agua',`Llevas ${h} sin registrar agua y me estoy secando 😢 Un vaso me ayuda a cuidarte; márcalo en tu app.`],
   sup:(t,l)=>[t,`Vengo a recordarte ${l}. Márcalo en tu app cuando lo tomes.`],
   metas:m=>['Revisemos tu semana',`Me encanta ver tu esfuerzo 🥰 Marca los días que cumpliste: ${m}.`],
   prueba:['Hola, soy Akki 👋','Así te voy a ir a buscar para cuidarte a la hora de tu pauta.'],
   mat:'Material nuevo para ti'}
 };
+const sustComida=c=>String(c.n||'comida').toLowerCase().replace(/\s*\/\s*/g,' o ').trim();
 const voz=()=>{const M=window.NUT_MASCOTA,k=(M&&M.tipo&&M.tipo())||load('nut-mascota',null);return k&&VOZ[k]?Object.assign({k},VOZ[k]):null};
 const conNombre=(v,t)=>v?v.n+': '+t:t;
 const iconoAviso=()=>{const v=voz();return v?'icons/aviso-'+v.k+'-192.png':'icons/icon-192-v5.png'};
@@ -1493,11 +1500,25 @@ function guardarYo(){
  caches.open('nut-yo').then(c=>v?c.put('./__yo',new Response(JSON.stringify({m:v.k,n:v.n,icono:iconoAviso(),prueba:v.prueba,mat:v.mat}),{headers:{'content-type':'application/json'}})):c.delete('./__yo')).catch(()=>{});
 }
 function avisoComida(c){
- const q=horaDe(c),p=c.it.map(([g,n,t])=>por(n)+' p. '+(t||G[g].n).toLowerCase()),lst=yLista(p),v=voz();
- const [t,b]=v?v.comida(q):['Hora de '+q,`Recuerda que ya es hora de ${q}. Regístralo en tu app 🙂`];
- const cuerpo=lst?b+' Te toca: '+lst+'.':b;
- return {title:conNombre(v,t),body:cuerpo.length>295?b:cuerpo};
+ const sc=sustComida(c),v=voz();
+ const [t,b]=v?v.comida(sc):[`¿Vamos con tu ${sc}?`,'Toca aquí y recuerda tu porción 🙂'];
+ return {title:conNombre(v,t),body:b};
 }
+/* Al tocar un aviso, la app abre lo que avisa: ?h=HH:MM (la comida o el suplemento de esa hora) o ?ver=agua */
+function irDesdeAviso(u){
+ let x;try{x=new URL(u||location.href,location.href)}catch(_){return}
+ const h=x.searchParams.get('h'),ver=x.searchParams.get('ver');if(!h&&!ver)return;
+ if(u==null)try{history.replaceState(null,'',location.pathname)}catch(_){}
+ const n=document.querySelector('nav button[data-v="hoy"]');if(n)n.click();
+ setTimeout(()=>{let el=null;
+  if(ver==='agua')el=$('bot')&&$('bot').closest('.card');
+  else if(/^\d\d:\d\d$/.test(h)){const ci=COM.findIndex(c=>horaAv(c)===h||c.h===h);
+   el=ci>=0?document.querySelectorAll('#comidas>.meal')[ci]:($('sups')&&$('sups').closest('.card'))}
+  if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});
+  el.classList.remove('avFoco');void el.offsetWidth;el.classList.add('avFoco');setTimeout(()=>el.classList.remove('avFoco'),2600)},250);
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.tipo==='abrir')irDesdeAviso(d.url)});
+setTimeout(()=>irDesdeAviso(),600);
 function avisoAgua(horas){
  const h=horas+' '+(horas===1?'hora':'horas'),v=voz();
  const [t,b]=v?v.agua(h):['¿Tomaste agua?',`Pasaron ${h} sin que registres agua. Toma un vaso y márcalo en tu app.`];
@@ -1543,6 +1564,9 @@ async function api(path,body){
  return r.json();
 }
 
+/* Tipo de teléfono: con la misma cuenta, el servidor deja un solo registro de avisos por tipo
+   (al reinstalar la app, el registro nuevo reemplaza al antiguo y los avisos no llegan repetidos) */
+const tipoTel=()=>/ipad/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'ipad':/iphone|ipod/i.test(navigator.userAgent)?'iphone':ANDROID?'android':'pc';
 const pushV=()=>{try{return +localStorage.getItem('nut-push-v')||1}catch(_){return 1}};
 async function suscribir(reg){
  const {key,v}=await api('vapid');try{localStorage.setItem('nut-push-v',String(v||1))}catch(_){}
@@ -1557,7 +1581,7 @@ async function syncPush(){
  guardarYo();
  if(!SOPORTA||!conServidor()||Notification.permission!=='granted')return;
  try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub)return;
-  await api('subscribe',{id:DEV,perfil:PID,sub:sub.toJSON(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,items:avisosItems(),material:!avOff.includes('mat')})}catch(e){}
+  await api('subscribe',{id:DEV,perfil:PID+'|'+tipoTel(),sub:sub.toJSON(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,items:avisosItems(),material:!avOff.includes('mat')})}catch(e){}
 }
 
 /* Le cuenta al servidor qué ya registraste hoy (comidas, agua y suplementos), para no avisarte de algo que ya hiciste */
@@ -1716,7 +1740,8 @@ if(!window.NUT_PERFIL){$('avPrueba').hidden=false;$('avPver').addEventListener('
 /* Vista de prueba: muestra de los avisos con la voz y el dibujo de la bacteria elegida */
 function pintarMuestra(){const el=$('avMuestra');if(!el||$('avPrueba').hidden)return;
  const L=avisosItems(),uno=f=>L.find(f),m=[uno(x=>x.si&&x.si[0].startsWith('com:')),uno(x=>x.k==='agua')||(aguaAviso()?avisoAgua(AJ.agua.horas):null),uno(x=>x.si&&x.si[0].startsWith('sup:')),uno(x=>!x.si&&!x.k&&x.d&&x.d[0]===0)].filter(Boolean);
- el.innerHTML=m.map(x=>`<div class="avN"><img src="${iconoAviso()}" alt=""><div><b>${esc(x.title)}</b><span>${esc(x.body)}</span></div></div>`).join('')}
+ const fila=(x,et)=>`${et?`<p class="avEt">${et}</p>`:''}<div class="avN"><img src="${iconoAviso()}" alt=""><div><b>${esc(x.title)}</b><span>${esc(x.body)}</span></div></div>`;
+ el.innerHTML=m.map(x=>fila(x,'')).join('')}
 pintarMuestra();document.addEventListener('click',e=>{if(e.target.closest('nav button[data-v="rec"]'))setTimeout(pintarMuestra,50)});
 $('pushTest').addEventListener('click',probarAviso);
 regSW().then(()=>{estadoAvisos();syncPush();avisosAuto()});

@@ -1,5 +1,5 @@
 /* Service worker: funciona sin conexión y muestra los avisos */
-const CACHE='nut-v67';
+const CACHE='nut-v68';
 const BASE=['./','index.html','config.js','auth.js','ajustes.js','fotos.js','material.js','sentidos.js','mascota.js','premios.js','dia.js','calculadora.js','compartir.js','icons/logo-pautapp-claro.png','icons/logo-pautapp-oscuro.png','privacidad.html','manifest.webmanifest','icons/icon-192-v5.png','icons/icon-512-v5.png','icons/badge-96-v2.png','icons/aviso-bifi-192.png','icons/aviso-lacto-192.png','icons/aviso-akki-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(BASE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!=='nut-yo').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
@@ -30,6 +30,9 @@ self.addEventListener('push',e=>{
 });
 self.addEventListener('notificationclick',e=>{
  e.notification.close();
- const url=new URL((e.notification.data&&e.notification.data.url)||'./',self.registration.scope).href;
+ /* un aviso de comida o suplemento abre esa hora en Hoy; el de agua, el agua */
+ const tg=String(e.notification.tag||''),hm=/^(\d\d:\d\d)-/.exec(tg);
+ const dest=(e.notification.data&&e.notification.data.url&&e.notification.data.url!=='./')?e.notification.data.url:hm?'./?h='+hm[1]:tg==='agua'?'./?ver=agua':'./';
+ const url=new URL(dest,self.registration.scope).href;
  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{for(const c of cs){if(c.url.startsWith(self.registration.scope)&&'focus' in c){/* la app abierta lleva a lo que dice el aviso (p. ej. el material nuevo) */c.postMessage({tipo:'abrir',url});return c.focus()}}return self.clients.openWindow(url)}));
 });
