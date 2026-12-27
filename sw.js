@@ -1,6 +1,6 @@
 /* Service worker: funciona sin conexión y muestra los avisos */
-const CACHE='nut-v60';
-const BASE=['./','index.html','config.js','auth.js','ajustes.js','fotos.js','material.js','sentidos.js','mascota.js','premios.js','calculadora.js','compartir.js','icons/logo-pautapp-claro.png','icons/logo-pautapp-oscuro.png','privacidad.html','manifest.webmanifest','icons/icon-192-v4.png','icons/icon-512-v4.png','icons/badge-96-v2.png','icons/aviso-bifi-192.png','icons/aviso-lacto-192.png','icons/aviso-akki-192.png'];
+const CACHE='nut-v62';
+const BASE=['./','index.html','config.js','auth.js','ajustes.js','fotos.js','material.js','sentidos.js','mascota.js','premios.js','calculadora.js','compartir.js','icons/logo-pautapp-claro.png','icons/logo-pautapp-oscuro.png','privacidad.html','manifest.webmanifest','icons/icon-192-v5.png','icons/icon-512-v5.png','icons/badge-96-v2.png','icons/aviso-bifi-192.png','icons/aviso-lacto-192.png','icons/aviso-akki-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(BASE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!=='nut-yo').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
@@ -24,7 +24,7 @@ self.addEventListener('push',e=>{
    if(d.tag==='prueba'&&Array.isArray(m.prueba)){title=m.prueba[0];body=m.prueba[1]}
    else if(String(d.tag||'').startsWith('mat-')&&m.mat)title=m.n+': '+m.mat
   }
-  const icon=m&&/^icons\/aviso-(bifi|lacto|akki)-192\.png$/.test(m.icono)?m.icono:'icons/icon-192-v4.png';
+  const icon=m&&/^icons\/aviso-(bifi|lacto|akki)-192\.png$/.test(m.icono)?m.icono:'icons/icon-192-v5.png';
   return self.registration.showNotification(title,{body,icon,badge:'icons/badge-96-v2.png',tag:d.tag||title,data:{url:d.url||'./'}});
  }));
 });
