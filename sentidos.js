@@ -284,7 +284,10 @@ const MARCAS=['k','s','a','wd','todo','turno','fav'];
 document.addEventListener('click',e=>{
  if(enHaptico||(e.target.closest&&e.target.closest('[data-sx-haptico]')))return;
  const b=e.target.closest&&e.target.closest('button');
- if(!b){const m=e.target.closest&&e.target.closest('.mat,.cta,label');if(m&&!m.closest('[data-sx-ajustes]'))vibrar(4);return}
+ if(!b){const m=e.target.closest&&e.target.closest('.mat,.cta,label');
+  /* una etiqueta de un campo de texto no vibra: el toque leve de iPhone movía el foco y cerraba el teclado */
+  const ctl=m&&m.tagName==='LABEL'&&(m.control||null);if(ctl&&/^(INPUT|TEXTAREA|SELECT)$/.test(ctl.tagName)&&!/^(checkbox|radio)$/.test(ctl.type))return;
+  if(m&&!m.closest('[data-sx-ajustes]'))vibrar(4);return}
  if(b.disabled)return;
  if(b.closest('[data-sx-ajustes]'))return;
  ultimo=e.clientX||e.clientY?{x:e.clientX,y:e.clientY}:centro(b);
@@ -399,7 +402,11 @@ const montar=()=>{montarAjustes();montarExtras()};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',montar);else montar();
 /* El sonido se habilita con un toque (requisito de iPhone y Android). Se revisa en cada toque, no solo el primero,
    para que vuelva solo si iPhone lo cortó mientras la app estaba abierta o en segundo plano */
-['pointerdown','pointerup','touchend','click','keydown'].forEach(ev=>addEventListener(ev,revivir,true));
+/* Al tocar un campo de texto no se toca el audio: en iPhone, activar el sonido en ese mismo toque
+   le quitaba el permiso al campo y el teclado no se abría (pasaba en la pantalla para entrar) */
+const enCampo=e=>{const t=e&&e.target;return !!(t&&t.closest&&t.closest('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),textarea,select,[contenteditable=""],[contenteditable=true]'))};
+window.NUT_EN_CAMPO=enCampo;
+['pointerdown','pointerup','touchend','click','keydown'].forEach(ev=>addEventListener(ev,e=>{if(!enCampo(e))revivir()},true));
 
 /* ===== API para la app ===== */
 const api={

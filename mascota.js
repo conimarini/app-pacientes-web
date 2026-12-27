@@ -220,7 +220,9 @@ function desbloquearAudio(){try{const AC=window.AudioContext||window.webkitAudio
  if(ac&&(acRenovar||ac.state==='closed')&&!musicaViva){const v=ac;ac=null;sal=null;try{const r=v.close();if(r&&r.catch)r.catch(()=>{})}catch(_){}}
  acRenovar=false;if(!ac){ac=new AC();sal=ac.createGain();sal.gain.value=.5;sal.connect(ac.destination)}
  if(ac.state!=='running'){reanudar(ac);/* iPhone: un sonido mudo dentro del toque deja el audio habilitado */const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}}catch(_){}}
-['pointerdown','pointerup','touchend','click','keydown'].forEach(ev=>addEventListener(ev,desbloquearAudio,true));
+/* no al tocar un campo de texto: en iPhone eso impedía que se abriera el teclado */
+const campoTexto=e=>{const t=e&&e.target;return !!(t&&t.closest&&t.closest('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),textarea,select,[contenteditable=""],[contenteditable=true]'))};
+['pointerdown','pointerup','touchend','click','keydown'].forEach(ev=>addEventListener(ev,e=>{if(!campoTexto(e))desbloquearAudio()},true));
 /* usa la vibración de la app (Android: pulsos que se alcanzan a sentir; iPhone: toque leve de iOS 18+ y una onda donde tocó) */
 const vibra=p=>{try{if(window.NUT_SENT&&window.NUT_SENT.vibrar){window.NUT_SENT.vibrar(p);return}if(ajus().vib&&navigator.vibrate)navigator.vibrate(p)}catch(_){}};
 const quieto=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||ajus().mov===false;
