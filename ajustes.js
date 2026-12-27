@@ -4,6 +4,7 @@
    · Recordatorio de agua: avisa si pasan X horas sin registrar agua, dentro de un horario.
    · Recordatorio de suplementos: horas y días de aviso de cada suplemento.
    · Entrenamientos por semana (meta semanal).
+   · «¿Cómo llegó a la comida?» (hambre, saciedad y emociones): apagado salvo que Constanza lo active (columna sensaciones, archivo 012).
    · Modo de prueba (sin Supabase): se guardan en este teléfono, con los perfiles demo.
    · Con Supabase: tabla ajustes_paciente (supabase/migrations/006_ajustes_y_avisos.sql). */
 (()=>{
@@ -32,7 +33,7 @@ function norm(a){
   sup[String(k).slice(0,20)]={horas:[...new Set((Array.isArray(v.horas)?v.horas:[]).filter(h=>HM.test(h)))].sort().slice(0,4),dias:dias7(v.dias)};
  });
  const e=a.ent===null||a.ent===undefined||a.ent===''?null:Math.min(7,Math.max(0,Math.round(Number(a.ent))));
- return {dist,agua,sup,ent:Number.isFinite(e)?e:null};
+ return {dist,agua,sup,ent:Number.isFinite(e)?e:null,sens:a.sens===true};
 }
 /* Aviso de cada suplemento si Constanza no lo ha cambiado:
    diario a las 21:30; si se toma 1 vez por semana, el domingo a las 10:00; si es opcional, sin aviso. */
@@ -78,7 +79,7 @@ const DEMO={
  async leer(pid){return this.leerSync(pid)},
  async guardar(pid,a){localStorage.setItem('nut-ajustes:'+pid,JSON.stringify(norm(a)))}
 };
-const desdeFila=r=>norm(r?{dist:r.distribuciones,agua:r.agua,sup:r.suplementos,ent:r.entrenamientos}:null);
+const desdeFila=r=>norm(r?{dist:r.distribuciones,agua:r.agua,sup:r.suplementos,ent:r.entrenamientos,sens:r.sensaciones===true}:null);
 const NUBE=SUPA&&(()=>{
  const U=String(SUPA.url).replace(/\/$/,''),K=String(SUPA.anon);
  async function rest(path,{method='GET',body,prefer}={}){
@@ -88,8 +89,10 @@ const NUBE=SUPA&&(()=>{
   const x=await r.text();if(!r.ok){const e=new Error('error '+r.status);e.status=r.status;throw e}return x?JSON.parse(x):null}
  return {
   async leer(pid){const r=await rest('ajustes_paciente?select=*&paciente_id=eq.'+encodeURIComponent(pid));return desdeFila(r&&r[0])},
-  async guardar(pid,a){a=norm(a);await rest('ajustes_paciente?on_conflict=paciente_id',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',
-   body:{paciente_id:pid,distribuciones:a.dist,agua:a.agua,suplementos:a.sup,entrenamientos:a.ent,actualizado_at:new Date().toISOString()}})}
+  async guardar(pid,a){a=norm(a);const fila={paciente_id:pid,distribuciones:a.dist,agua:a.agua,suplementos:a.sup,entrenamientos:a.ent,sensaciones:a.sens,actualizado_at:new Date().toISOString()};
+   const ir=b=>rest('ajustes_paciente?on_conflict=paciente_id',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:b});
+   /* sin el archivo 012 la columna «sensaciones» no existe: se guarda lo demás y se avisa */
+   try{await ir(fila)}catch(e){if(e.status!==400)throw e;const{sensaciones,...resto}=fila;await ir(resto);if(a.sens){const x=new Error('falta 012');x.falta012=true;throw x}}}
  };
 })();
 const BK=()=>NUBE||DEMO;
@@ -172,6 +175,12 @@ async function pro(el,pac,toast){
    <div class="fStep"><button data-ae="-1" aria-label="Uno menos">−</button><b>${entV}</b><span>${entV===0?'Sin meta de entrenamientos':entV===1?'entrenamiento por semana':'entrenamientos por semana'}</span><button data-ae="1" aria-label="Uno más">+</button></div>
   </div>
 
+  <div class="aSec"><h3>¿Cómo llegó a la comida?</h3>
+   <div class="sup" style="border-top:0"><div><b>Anotar hambre, saciedad y emociones</b><div class="mut">Apagado: la paciente no ve nada. Encendido: en cada comida ve la pregunta, y responderla siempre es opcional.</div></div>
+    <button class="ios${a.sens?' on':''}" role="switch" aria-checked="${a.sens}" aria-label="Anotar hambre, saciedad y emociones" data-asn="1"><span></span></button></div>
+   <div class="aVe"><b>Verá:</b> ${a.sens?'«¿Cómo llegaste a esta comida?» en cada comida de hoy, opcional.':'Nada.'}</div>
+  </div>
+
   <p class="err" id="aErr" role="alert" style="color:var(--bad);font-size:14px;margin:8px 0 0"></p>
   <button class="fGuardar" data-ag="1">Guardar ajustes</button></div>`;
  }
@@ -184,6 +193,7 @@ async function pro(el,pac,toast){
    const d=b.dataset;
    if(d.ao!=null){const c=dget(d.ao);if(!c.oculta&&base.filter(x=>!dget(x.k).oculta).length<2){el.querySelector('#aErr').textContent='Deja al menos una distribución visible.';return}dset(d.ao,{oculta:!c.oculta})}
    else if(d.ad){const [k,n]=[d.ad.slice(0,d.ad.lastIndexOf('|')),+d.ad.slice(d.ad.lastIndexOf('|')+1)];const bd=base.find(x=>x.k===k);let ds=dget(k).dias.length?dget(k).dias.slice():(bd?bd.dias.slice():[]);ds=ds.includes(n)?ds.filter(x=>x!==n):[...ds,n].sort();dset(k,{dias:ds})}
+   else if(d.asn){a.sens=!a.sens}
    else if(d.aa){a.agua.activo=!a.agua.activo}
    else if(d.ah){a.agua.horas=+d.ah}
    else if(d.shx){const [id,h]=d.shx.split('|'),s=sups.find(x=>x.id===id),c=sget(s);c.horas=c.horas.filter(x=>x!==h);a.sup[id]=c}
@@ -195,7 +205,7 @@ async function pro(el,pac,toast){
     if(a.agua.hasta<=a.agua.desde){err.textContent='La hora de término del aviso de agua debe ser después de la de inicio.';return}
     b.disabled=true;b.textContent='Guardando…';
     try{await BK().guardar(pac.id,a);guardado=JSON.stringify(norm(a));API.cambio=true;(toast||(()=>{}))('Ajustes guardados para '+pac.nombre);pintar()}
-    catch(e){b.disabled=false;b.textContent='Guardar ajustes';err.textContent=e&&e.status===404?'Falta crear la tabla de ajustes en Supabase (archivo 006).':'No se pudo guardar. Revisa tu conexión e intenta de nuevo.'}
+    catch(e){b.disabled=false;b.textContent='Guardar ajustes';err.textContent=e&&e.falta012?'Se guardó todo menos «¿Cómo llegó a la comida?»: falta activarlo en Supabase (archivo 012).':e&&e.status===404?'Falta crear la tabla de ajustes en Supabase (archivo 006).':'No se pudo guardar. Revisa tu conexión e intenta de nuevo.'}
     return;
    }
    pintar();
@@ -205,6 +215,6 @@ async function pro(el,pac,toast){
 }
 
 const API={norm,supDef,supDe,cuandoSup,cuandoDias,aguaTxt,entDeObjetivos,distribuciones,desdeFila,pro,
- leerDemo:pid=>DEMO.leerSync(pid),cambio:false};
+ leerDemo:pid=>DEMO.leerSync(pid),leer:pid=>BK().leer(pid),cambio:false};
 window.NUT_AJUSTES=API;
 })();

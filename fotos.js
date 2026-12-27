@@ -340,7 +340,7 @@ async function lista_(){
  try{NUEV=await B.nuevas()}catch(_){NUEV={}}
  const planes=await Promise.all(PACS.map(p=>B.plan(p.id).catch(()=>normPlan())));
  const act=planes.filter(p=>p.activo).length;
- P.innerHTML=barra('Panel de Constanza')+`<main class="wrap"><div class="card hero" style="margin-top:16px">
+ P.innerHTML=barra('Panel de Constanza')+`<main class="wrap"><div id="fpSeg"></div><div class="card hero" style="margin-top:16px">
   <h2 style="font-size:24px"><span class="ib" style="--c:var(--acc)">${CAM}</span>Fotos de comidas</h2>
   <p class="mut">Actívalas solo a quien lo necesite y elige qué comidas y cuándo. Cada paciente ve lo que le pides al abrir su app, y puedes cambiarlo o apagarlo cuando quieras.</p>
   <p class="mut" style="margin-top:6px">Toca un nombre para ajustar también sus distribuciones de porciones, sus recordatorios de agua y suplementos, y su meta de entrenamientos.</p>
@@ -356,6 +356,7 @@ async function lista_(){
    :'<p class="mut" style="margin-top:16px">Aún no tienes pacientes en la app.</p>'}
   ${BK()===DEMO?'<p class="note" style="text-align:center">Modo de prueba: los perfiles demo A y B son ficticios y todo queda en este teléfono.</p>':''}</main>`;
  if(window.NUT_MATERIAL)window.NUT_MATERIAL.tarjeta($q(P,'#fpMat'),PACS,toastF);
+ if(window.NUT_SEGUIMIENTO)window.NUT_SEGUIMIENTO.tarjeta($q(P,'#fpSeg'),PACS,id=>detalle(PACS.find(p=>String(p.id)===String(id))));
  P.querySelectorAll('[data-pac]').forEach(b=>b.onclick=()=>detalle(PACS.find(p=>String(p.id)===b.dataset.pac)));
  P.querySelectorAll('[data-fb]').forEach(b=>b.onclick=async()=>{
   const n=b.dataset.fb==='otro'?parseInt($q(P,'#fbOtro').value,10):+b.dataset.fb,err=$q(P,'#fbErr');
@@ -412,8 +413,10 @@ async function detalle(pac){
    <button class="fMas" data-fp="mas14">Ver 14 días más</button></div>`;
  }
  async function pintar(soloFotos){
-  if(!soloFotos){P.innerHTML=barra(pac.nombre,true)+`<main class="wrap"><div id="fpForm">${form()}</div><div id="fpAj"></div><div id="fpFotos"><div class="card"><p class="mut">Cargando fotos…</p></div></div></main>`;
-   if(window.NUT_AJUSTES)window.NUT_AJUSTES.pro($q(P,'#fpAj'),pac,toastF)}
+  if(!soloFotos){P.innerHTML=barra(pac.nombre,true)+`<main class="wrap"><div id="fpForm">${form()}</div><div id="fpSeg1"></div><div id="fpMsg"></div><div id="fpAj"></div><div id="fpFotos"><div class="card"><p class="mut">Cargando fotos…</p></div></div></main>`;
+   if(window.NUT_AJUSTES)window.NUT_AJUSTES.pro($q(P,'#fpAj'),pac,toastF);
+   if(window.NUT_SEGUIMIENTO)window.NUT_SEGUIMIENTO.detalle($q(P,'#fpSeg1'),pac);
+   if(window.NUT_MEJORAS)window.NUT_MEJORAS.pro($q(P,'#fpMsg'),pac)}
   const fx=$q(P,'#fpFotos');fx.innerHTML=await fotosHtml();P._fotos&&(fx._fotos=P._fotos);pintarMiniaturas(fx);
   fx.querySelectorAll('[data-fv]').forEach(b=>b.onclick=()=>{const f=P._fotos.get(b.dataset.fv);if(f)ver(f,'pro',()=>pintar(true))});
   const m=$q(fx,'[data-fp="mas14"]');if(m)m.onclick=()=>{dias+=14;pintar(true)};

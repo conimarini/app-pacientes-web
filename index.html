@@ -693,7 +693,7 @@ if(PERF.gr)GR.forEach(g=>{if(PERF.gr[g.id]!=null)g.p=PERF.gr[g.id]});
    con los nombres, días y visibilidad que Constanza dejó en «Ajustes de su app» (ajustes.js).
    Con una sola visible, la paciente la ve directo, sin elegir. Con días marcados, la app elige sola la del día. */
 const AJN=window.NUT_AJUSTES;
-const AJ=AJN?AJN.norm(window.NUT_PERFIL?PERF.ajustes:AJN.leerDemo(PID)):{dist:{},agua:{activo:false,horas:3,desde:'09:00',hasta:'21:00'},sup:{},ent:null};
+const AJ=AJN?AJN.norm(window.NUT_PERFIL?PERF.ajustes:AJN.leerDemo(PID)):{dist:{},agua:{activo:false,horas:3,desde:'09:00',hasta:'21:00'},sup:{},ent:null,sens:false};
 const DISTS=AJN?AJN.distribuciones(PERF.turnos,PERF.com,AJ):[{k:'',i:0,n:'Tu pauta',dias:[],com:PERF.com}];
 const TURNOS=DISTS.length>1?DISTS:null;
 const dowHoy=()=>{const d=new Date().getDay();return d===0?7:d}; /* 1 = lunes … 7 = domingo */
@@ -920,6 +920,8 @@ function planAgua(){
  ${opc?'<p class="hpX">Los vasos con borde punteado son opcionales: tómalos si puedes.</p>':''}
  <p class="hpX">Es tu mínimo: si tienes sed, puedes tomar más.</p>`;
 }
+/* lo que usan las mejoras (mejoras.js): pauta, tabla de intercambios y registro */
+window.NUT_APP={PERF,GR,EQ,PID,load,save,get hist(){return hist},get evals(){return evals}};
 function renderHoy(){
  renderTurno();
  const t=consumido();
@@ -929,6 +931,7 @@ function renderHoy(){
   <div class="its">${c.it.map(([g,n,a],i)=>`<button class="it${dia.k[c.id+i]?' on':''}" style="--c:${G[g].c}" data-k="${c.id+i}"><i></i><span class="ico">${ic(g,16)}</span>${por(n)} p. ${a||G[g].n}</button>`).join('')}</div>
   <details class="exd"><summary>Ver ejemplo de comida</summary><ul class="ej">${c.ej.map(x=>`<li>${x}</li>`).join('')}</ul></details>
   ${completa(c)?'':`<button class="todo" data-todo="${c.id}">Marcar toda la comida</button>`}</div></div>`).join('')+`<p class="note">${NOTAS.join(' ')}</p>`;
+ if(window.NUT_SENS&&AJ.sens)window.NUT_SENS.pintar($('comidas'),COM,hoy(),load,save); /* hambre, saciedad y emociones (seguimiento.js), solo si Constanza lo activó */
  const n=Math.ceil(metaAgua()/VASO);
  $('tNo').classList.toggle('on',!dia.ent);$('tSi').classList.toggle('on',dia.ent);
  $('aguaTxt').textContent=`${dia.agua} de ${n} vasos de 200 cc · ${num(dia.agua*VASO/1000,1)} de ${num(metaAgua()/1000,1)} L`;
@@ -952,6 +955,7 @@ function renderHoy(){
  window.NUT_DIA={p,hist,hoy:hoy()};if(window.NUT_MASCOTA)window.NUT_MASCOTA.actualizar(window.NUT_DIA); /* mascota de la app (mascota.js) */
  if(window.NUT_PREMIOS)window.NUT_PREMIOS.actualizar(()=>({hoy:hoy(),lunes:sem.l,hist,metas:SEMANA.map(x=>({id:x.id,n:x.n,m:x.m,dias:(sem.d[x.id]||[]).slice()})),verd:VERD,verds:sem.v.slice(),agua:{ok:aguaOk()},det:{com:COM.map(c=>({id:c.id,n:c.n,h:c.h,it:c.it})),gr:GR.map(g=>({id:g.id,n:g.n,c:g.c,p:g.p})),sup:SUP.map(x=>({id:x.id,n:x.n,o:!!x.o})),vaso:VASO,aguaNo:HID_NO,aguaSi:HID_SI_CC,dia}})); /* resumen del mes y detalle de cada día (premios.js, dia.js) */
  renderDias(p);renderSem();renderRec();
+ if(window.NUT_MEJORAS)window.NUT_MEJORAS.pintar(); /* control, compras, recetas, tu año, mensajes (mejoras.js) */
 }
 
 const TIPS=['Comer con calma ayuda a reconocer la saciedad.','Incluir proteína en cada comida apoya tu masa muscular.','Mientras más colores de verduras, más variedad de nutrientes.','Una botella a la vista facilita llegar a tu meta de agua.','Tu avance se mide en cómo te sientes y en tu composición, no solo en la balanza.','Cocinar legumbres en cantidad te deja almuerzos listos para varios días.','Dormir bien regula el hambre y mejora tu recuperación.'];
@@ -1385,7 +1389,7 @@ $('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))$('sheet').hidd
 
 /* ===== Cambiar perfil de prueba ===== */
 $('avBtn').textContent=PERF.ini;$('hola').textContent='Hola, '+PERF.n;
-if(window.NUT_PERFIL){$('avBtn').setAttribute('aria-label','Mi cuenta');$('avBtn').addEventListener('click',()=>window.NUT_CUENTA&&window.NUT_CUENTA())}else $('avBtn').addEventListener('click',()=>{const o=$('pSheet');o.innerHTML=`<div role="dialog" aria-label="Perfil de prueba"><div style="padding:20px"><h2 style="font-size:22px">Perfil de prueba</h2><p class="mut">Cada perfil guarda sus registros por separado en este teléfono.</p>${Object.entries(PERF_DEF).map(([k,v])=>`<button class="pOpt${k===PID?' on':''}" data-perf="${k}"><span class="pAv">${v.ini}</span><span><b>${esc(v.n)}</b><small>${v.obj.length} objetivos · ${v.com.length} comidas</small></span>${k===PID?'<em>Activo</em>':''}</button>`).join('')}<button class="pOpt" data-panel="1"><span class="pAv" style="background:var(--acc)">CM</span><span><b>Panel de Constanza</b><small>Vista profesional: activar fotos de comidas por paciente</small></span></button><button class="btn2" id="pCerrar" style="width:100%;margin-top:10px">Cerrar</button></div></div>`;o.hidden=false;$('pCerrar').onclick=()=>o.hidden=true});
+if(window.NUT_PERFIL){$('avBtn').setAttribute('aria-label','Mi cuenta');$('avBtn').addEventListener('click',()=>window.NUT_CUENTA&&window.NUT_CUENTA())}else $('avBtn').addEventListener('click',()=>{const o=$('pSheet');o.innerHTML=`<div role="dialog" aria-label="Perfil de prueba"><div style="padding:20px"><h2 style="font-size:22px">Perfil de prueba</h2><p class="mut">Cada perfil guarda sus registros por separado en este teléfono.</p>${Object.entries(PERF_DEF).map(([k,v])=>`<button class="pOpt${k===PID?' on':''}" data-perf="${k}"><span class="pAv">${v.ini}</span><span><b>${esc(v.n)}</b><small>${v.obj.length} objetivos · ${v.com.length} comidas</small></span>${k===PID?'<em>Activo</em>':''}</button>`).join('')}<button class="pOpt" data-panel="1"><span class="pAv" style="background:var(--acc)">CM</span><span><b>Panel de Constanza</b><small>Vista profesional: quién registra, fotos de comidas y ajustes</small></span></button><button class="btn2" id="pCerrar" style="width:100%;margin-top:10px">Cerrar</button></div></div>`;o.hidden=false;$('pCerrar').onclick=()=>o.hidden=true});
 $('pSheet').addEventListener('click',e=>{if(e.target===$('pSheet')){$('pSheet').hidden=true;return}if(e.target.closest('[data-panel]')){$('pSheet').hidden=true;window.NUT_FOTOS&&window.NUT_FOTOS.panel();return}const b=e.target.closest('[data-perf]');if(!b)return;if(b.dataset.perf===PID){$('pSheet').hidden=true;return}try{localStorage.setItem('nut-perfil',b.dataset.perf)}catch(_){}location.reload()});
 
 /* ===== Recordatorios de prueba: archivo de calendario (.ics) ===== */
@@ -1773,6 +1777,8 @@ setInterval(renderRec,60000);
 <script src="calculadora.js"></script>
 <script src="compartir.js"></script>
 <script src="material.js"></script>
+<script src="seguimiento.js"></script>
+<script src="mejoras.js"></script>
 <script src="fotos.js"></script>
 <script src="mascota.js"></script>
 <script src="premios.js"></script>

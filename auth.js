@@ -211,6 +211,15 @@ async function enviar(k,v){
  }else if(k==='nut-sem'){
   if(!v||!/^\d{4}-\d\d-\d\d$/.test(v.l))return;
   await rpc('guardar_semana',{p_lunes:v.l,p_metas:v.d||{},p_verduras:(v.v||[]).map(String)});
+ }else if(k==='nut-sens'){
+  /* hambre, saciedad y emociones (seguimiento.js; tabla del archivo 012). Sin esa tabla queda en preferencias_app. */
+  if(!window.NUT_SENS)return;
+  const filas=window.NUT_SENS.filas(v,uid,LS.get('nut-sens-sub')||[]);
+  if(filas.length){
+   try{await upsert('sensaciones_comidas','paciente_id,fecha,comida_id',filas)}
+   catch(e){if(e.status===404||e.status===400){await upsert('preferencias_app','paciente_id,clave',{paciente_id:uid,clave:k,valor:v,updated_at:new Date().toISOString()});return}throw e}
+  }
+  LS.set('nut-sens-sub',filas.filter(f=>f.hambre||f.saciedad||f.emociones.length||f.nota).map(f=>f.fecha+'|'+f.comida_id));
  }else if(k==='nut-inbody2'){
   const propias=(v||[]).filter(e=>e&&e.f&&!MAPA.profInbody.has(e.f));
   if(propias.length)await rpc('cargar_inbody',{p_paciente:uid,evals:propias,p_por:'paciente'});
@@ -305,7 +314,7 @@ async function flujo(){
   const c=await pedir('/rest/v1/consentimientos?select=version&user_id=eq.'+uid+'&revocado_at=is.null&version=eq.'+VERSION+'&limit=1');
   if(!c||!c.length)await pantallaConsentimiento();
   const h=hoyL(),l=lunesL(),d60=new Date();d60.setDate(d60.getDate()-60);
-  const [pa,inb,regs,marc,tom,verd,prefs,grp,aju,mas]=await Promise.all([
+  const [pa,inb,regs,marc,tom,verd,prefs,grp,aju,mas,sens]=await Promise.all([
    pedir('/rest/v1/pautas?select=*,pauta_porciones(*),pauta_suplementos(*)&vigente=is.true&paciente_id=eq.'+uid),
    pedir('/rest/v1/evaluaciones_inbody?select=*&paciente_id=eq.'+uid+'&order=fecha'),
    pedir('/rest/v1/registros_dia?select=fecha,entreno,vasos_agua,metas,adherencia&paciente_id=eq.'+uid+'&fecha=gte.'+fechaLocal(d60)),
@@ -317,7 +326,9 @@ async function flujo(){
    /* ajustes que Constanza dejó para esta paciente (tabla del archivo 006; si aún no existe, la app usa los de siempre) */
    pedir('/rest/v1/ajustes_paciente?select=*&paciente_id=eq.'+uid).catch(e=>{if(e instanceof ErrRed)throw e;return []}),
    /* personaje que la acompaña (columna del archivo 009; si aún no existe, la app le pide elegirlo y lo guarda en el teléfono) */
-   pedir('/rest/v1/pacientes?select=mascota&id=eq.'+uid).catch(e=>{if(e instanceof ErrRed)throw e;return null})]);
+   pedir('/rest/v1/pacientes?select=mascota&id=eq.'+uid).catch(e=>{if(e instanceof ErrRed)throw e;return null}),
+   /* hambre, saciedad y emociones (archivo 012; si aún no existe, quedan en preferencias_app) */
+   pedir('/rest/v1/sensaciones_comidas?select=*&paciente_id=eq.'+uid+'&fecha=gte.'+fechaLocal(new Date(Date.now()-35*864e5))).catch(e=>{if(e instanceof ErrRed)throw e;return null})]);
   if((!pa||!pa.length)&&window.NUT_PRO){pantallaPro();return}
   if(!pa||!pa.length){pantallaMensaje('Tu cuenta aún no tiene pauta',`Constanza todavía no carga tu pauta en la app. <a href="${WA}" target="_blank" rel="noopener">Escríbele</a> y te avisa cuando esté lista.`);return}
   const P=pautaDesdeFilas(pa[0]);
@@ -338,6 +349,7 @@ async function flujo(){
   const hist={};(regs||[]).forEach(r=>{if(r.adherencia!=null)hist[r.fecha]=r.adherencia});
   const local={'nut-dia3':dia,'nut-sem':sem,'nut-hist':hist,'nut-inbody2':evals};
   (prefs||[]).forEach(r=>{local[r.clave]=r.valor});
+  if(sens&&sens.length&&window.NUT_SENS){local['nut-sens']=window.NUT_SENS.desdeFilas(sens);LS.set('nut-sens-sub',sens.filter(r=>r.hambre||r.saciedad||(r.emociones||[]).length||r.nota).map(r=>r.fecha+'|'+r.comida_id))}
   for(const[k,v]of Object.entries(local))if(!(k in pend)){try{localStorage.setItem('me:'+k,JSON.stringify(v))}catch(_){}}
   LS.set('nut-ficha',Object.assign({uid:S.user.id},ficha));
   /* Historial para los logros (compartir.js): días registrados de los últimos 60 días y, aparte, las porciones marcadas por grupo */
@@ -355,7 +367,7 @@ async function flujo(){
 
 function borrarLocal(){
  const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&(k.startsWith('me:')||k.startsWith('nut-local-')))ks.push(k)}
- ks.forEach(k=>LS.del(k));['nut-ficha','nut-pend','nut-push-srv'].forEach(LS.del);
+ ks.forEach(k=>LS.del(k));['nut-ficha','nut-pend','nut-push-srv','nut-sens-sub'].forEach(LS.del);
 }
 async function salir(msg){
  try{window.NUT_PUSH_BAJA&&await window.NUT_PUSH_BAJA()}catch(_){}
@@ -370,9 +382,9 @@ function aviso(t){const e=document.getElementById('toast');if(!e)return;e.textCo
 async function descargar(){
  const u='&paciente_id=eq.'+encodeURIComponent(S.user.id);
  const T=['pautas?select=*,pauta_porciones(*),pauta_suplementos(*)','evaluaciones_inbody?select=*','registros_dia?select=*','porciones_marcadas?select=*',
-  'suplementos_tomados?select=*','verduras_nuevas?select=*','preferencias_app?select=*','fotos_plan?select=*','fotos_comidas?select=*'];
+  'suplementos_tomados?select=*','verduras_nuevas?select=*','preferencias_app?select=*','fotos_plan?select=*','fotos_comidas?select=*','sensaciones_comidas?select=*'];
  const [ficha,cons,...rs]=await Promise.all([pedir('/rest/v1/pacientes?select=nombre,tipo_plan,creado_at&id=eq.'+encodeURIComponent(S.user.id)),
-  pedir('/rest/v1/consentimientos?select=version,aceptado_at,revocado_at&user_id=eq.'+encodeURIComponent(S.user.id)),...T.map(t=>pedir('/rest/v1/'+t+u))]);
+  pedir('/rest/v1/consentimientos?select=version,aceptado_at,revocado_at&user_id=eq.'+encodeURIComponent(S.user.id)),...T.map(t=>pedir('/rest/v1/'+t+u).catch(e=>{if(t.startsWith('sensaciones_')&&!(e instanceof ErrRed))return [];throw e}))]);
  const d={descargado:new Date().toISOString(),correo:S.user.email,ficha:ficha&&ficha[0],consentimientos:cons};
  T.forEach((t,i)=>{d[t.split('?')[0]]=rs[i]});
  const b=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),a=document.createElement('a');
@@ -381,7 +393,7 @@ async function descargar(){
 window.NUT_CUENTA=()=>{
  const o=document.getElementById('pSheet');
  o.innerHTML=`<div role="dialog" aria-label="Mi cuenta"><div style="padding:20px;max-height:85vh;overflow:auto"><h2 style="font-size:22px">Mi cuenta</h2><p class="mut" style="grid-column:auto">${esc(S&&S.user.email)}</p>
- ${window.NUT_PRO?'<button class="cta" data-c="panel">Panel de Constanza<small>Activar y revisar las fotos de comidas de tus pacientes</small></button><button class="cta" data-c="invitar">Invitar paciente<small>Crea su cuenta y un enlace para mandárselo por WhatsApp</small></button>':''}
+ ${window.NUT_PRO?'<button class="cta" data-c="panel">Panel de Constanza<small>Quién registra, fotos de comidas y ajustes de tus pacientes</small></button><button class="cta" data-c="invitar">Invitar paciente<small>Crea su cuenta y un enlace para mandárselo por WhatsApp</small></button>':''}
  <button class="cta" data-c="clave">Cambiar mi clave</button>
  <button class="cta" data-c="ver">Ver cómo usamos tus datos<small>El consentimiento que aceptaste (${VERSION})</small></button>
  <button class="cta" data-c="bajar">Descargar mis datos<small>Un archivo con tu pauta y tus registros (las fotos se pueden ver en la app)</small></button>
