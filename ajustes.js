@@ -134,18 +134,18 @@ async function pro(el,pac,toast){
   const vis=base.filter(d=>!dget(d.k).oculta).length;
   const entV=a.ent==null?(auto?auto.m:0):a.ent;
   return `<div class="card" style="margin-top:14px"><h2 style="font-size:22px">Ajustes de su app</h2>
-  <p class="mut">Lo que cambies aquí lo ve la paciente la próxima vez que abra su app.</p>
+  <p class="mut">Lo que cambies aquí lo ve tu paciente la próxima vez que abra su app.</p>
 
   <div class="aSec"><h3>Distribución de porciones</h3>
   ${base.length<2?`<p class="mut">Su pauta trae una sola distribución, así que la ve directo, sin elegir.</p>
-   <div class="aDist"><label class="fLbl" style="margin-top:0" for="aN0">Nombre que ve la paciente</label><div class="tp"><input type="text" id="aN0" data-an="${esc(base[0].k)}" maxlength="40" value="${esc(dget(base[0].k).n)}" placeholder="${esc(base[0].k||'Tu pauta')}"></div></div>`
-  :`<p class="mut">Su pauta trae ${base.length} distribuciones. ${vis>1?'La paciente elige cuál usa cada día.':'Solo deja una visible, así que la ve directo, sin elegir.'} Si marcas días, la app elige sola la del día y ella igual puede cambiarla.</p>
+   <div class="aDist"><label class="fLbl" style="margin-top:0" for="aN0">Nombre que ve tu paciente</label><div class="tp"><input type="text" id="aN0" data-an="${esc(base[0].k)}" maxlength="40" value="${esc(dget(base[0].k).n)}" placeholder="${esc(base[0].k||'Tu pauta')}"></div></div>`
+  :`<p class="mut">Su pauta trae ${base.length} distribuciones. ${vis>1?'Tu paciente elige cuál usa cada día.':'Solo deja una visible, así que la ve directo, sin elegir.'} Si marcas días, la app elige sola la del día y tu paciente igual puede cambiarla.</p>
    ${base.map((d,i)=>{const c=dget(d.k),dd=c.dias.length?c.dias:d.dias;return `<div class="aDist${c.oculta?' off':''}">
     <div class="tp"><input type="text" data-an="${esc(d.k)}" maxlength="40" value="${esc(c.n)}" placeholder="${esc(d.k||'Distribución '+(i+1))}" aria-label="Nombre de la distribución ${i+1}">
      <button class="ios${c.oculta?'':' on'}" role="switch" aria-checked="${!c.oculta}" aria-label="Mostrar ${esc(c.n||d.k)}" data-ao="${esc(d.k)}"><span></span></button></div>
-    ${c.oculta?'<small>Oculta: la paciente no la ve.</small>':`<span class="fLbl">Días en que se usa (opcional)</span>
+    ${c.oculta?'<small>Oculta: tu paciente no la ve.</small>':`<span class="fLbl">Días en que se usa (opcional)</span>
     <div class="fDs">${DC.map((x,j)=>`<button class="${dd.includes(j+1)?'on':''}" data-ad="${esc(d.k)}|${j+1}" aria-label="${DIAS[j]}" aria-pressed="${dd.includes(j+1)}">${x}</button>`).join('')}</div>
-    <small>${dd.length?'Se elige sola '+cuandoDias(dd)+'.':'Sin días: la paciente la elige cuando quiera.'}</small>`}</div>`}).join('')}`}
+    <small>${dd.length?'Se elige sola '+cuandoDias(dd)+'.':'Sin días: tu paciente la elige cuando quiera.'}</small>`}</div>`}).join('')}`}
   </div>
 
   <div class="aSec"><h3>Recordatorio de agua</h3>

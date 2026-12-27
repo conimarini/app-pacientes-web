@@ -146,7 +146,7 @@ function logrosMes(D,M,ini,fin,mes,actual){
  if(nr>=Math.max(12,Math.ceil(nd*.7)))L.push(ok({k:'mesConst',ic:'estrella',n:nr,dias:fs.filter(M.reg),ini,fin,t:'Un mes de constancia',s:`${nr} días cuidando tu alimentación`}));
  const st=racha(D);if(actual&&st>=21)L.push(ok({k:'racha',ic:'fuego',st,t:`${st} días seguidos`,s:'cumpliendo tu pauta'}));
  const na=M.cuenta(fs,M.aguaOk);
- if(na>=Math.max(10,Math.ceil(nd*.6)))L.push(ok({k:'agua',ic:'gota',n:na,total:nd,t:'Un mes bien hidratado',s:`${na} días con tu meta de agua`}));
+ if(na>=Math.max(10,Math.ceil(nd*.6)))L.push(ok({k:'agua',ic:'gota',n:na,total:nd,t:'Un mes de buena hidratación',s:`${na} días con tu meta de agua`}));
  const mEnt=D.metas.find(m=>m.id==='ent');
  if(mEnt){let semOk=0,semTot=0;for(let l=ini;l<=fin;l=sumaDias(l,1)){if(dParse(l).getDay()!==1)continue;const f2=sumaDias(l,6);if(f2>fin||f2>=D.hoy)continue;semTot++;if(M.cuenta(rango(l,f2),M.ent)>=mEnt.m)semOk++}
   if(semTot>=2&&semOk===semTot)L.push(ok({k:'entreno',ic:'pesa',n:semOk,t:'Un mes entrenando con constancia',s:`${semOk} semanas perfectas de entrenamiento`}))}
@@ -557,7 +557,7 @@ function dibujar(c,T,img,L,o){
   pastillas(c,T,D.verds.slice(0,8),y+120,50);
  }else if(L.k==='agua'){
   guion(c,T,'Hidratación al día',575);
-  if(esMes)titulo2(c,T,'Un mes','bien hidratado',665,124);else titulo2(c,T,'Mejoré mi','hidratación',665,124);
+  if(esMes)titulo2(c,T,'Un mes de','buena hidratación',665,124);else titulo2(c,T,'Mejoré mi','hidratación',665,124);
   rinones(c,T,W/2,1150);
   leyenda(c,T,esMes?`mis riñones felices · ${L.n} días con mi meta de agua`:`mis riñones felices · ${L.n} días con mi meta de agua ${sem}`,1395);
  }else if(L.k==='entreno'){

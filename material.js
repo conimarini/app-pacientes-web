@@ -242,7 +242,7 @@ function estadoAviso(a){
  const noche=(()=>{const h=new Date(Date.parse(a.desde)).toLocaleTimeString('en-GB',{timeZone:'America/Santiago',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});return h<'08:00'||h>='22:00'})();
  return {t:noche?'Aviso programado: sale a las 8:00, para no despertar a nadie':ms>0?'Aviso programado: sale en '+(BK()===DEMO?Math.ceil(ms/1000)+' s':mins(ms)+' min'):'Aviso saliendo…',k:'pend',cancel:a.id};
 }
-const quien=i=>!i.para?'Todas tus pacientes':i.para.length===1?(PRO_PACS.find(p=>String(p.id)===String(i.para[0]))||{nombre:'1 paciente'}).nombre:i.para.length+' pacientes';
+const quien=i=>!i.para?'Todo tu listado':i.para.length===1?(PRO_PACS.find(p=>String(p.id)===String(i.para[0]))||{nombre:'1 paciente'}).nombre:i.para.length+' pacientes';
 const catN=c=>(CATS.find(x=>x[0]===c)||[c,c])[1];
 
 async function tarjeta(el,pacs,toast){
@@ -259,7 +259,7 @@ async function pintarPro(){
   <div id="mForm"></div>
   ${lista===null?'<p class="mut" style="margin-top:12px">No se pudo cargar tu material. Revisa tu conexión.</p>':rec.length?`<span class="fLbl">Lo último que subiste o actualizaste</span>${rec.map(i=>{const a=estadoAviso(i.aviso);
    return `<div class="mItem"><span class="matIc">${ICO}</span><div class="tx"><b>${esc(i.t)}</b><small>${i.tipo==='act'?'Actualizado':'Nuevo'} · ${esc(quien(i))}</small><small class="mAv ${a.k}">${CAMP}${esc(a.t)}</small></div>${a.cancel!=null?`<button class="btn2 mCan" data-mcan="${a.cancel}">Cancelar aviso</button>`:''}</div>`}).join('')}`:''}
-  ${B===DEMO?'<p class="note">En esta prueba el aviso llega a este mismo teléfono a los 5 segundos (activa los avisos en la pestaña Avisos para verlo). En la app real sale 2 minutos después, solo a las pacientes que ven el material.</p>':''}
+  ${B===DEMO?'<p class="note">En esta prueba el aviso llega a este mismo teléfono a los 5 segundos (activa los avisos en la pestaña Avisos para verlo). En la app real sale 2 minutos después, solo a quienes ven el material.</p>':''}
  </div>`;
  el.querySelectorAll('[data-mp]').forEach(b=>b.onclick=()=>{FORM=b.dataset.mp==='nuevo'?nuevoForm():actForm(null);pintarForm()});
  el.querySelectorAll('[data-mcan]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await B.cancelar(+b.dataset.mcan||b.dataset.mcan);PRO_TOAST('Aviso cancelado: no le llega a nadie')}catch(_){PRO_TOAST('No se pudo cancelar. Revisa tu conexión.')}pintarPro()});
@@ -308,7 +308,7 @@ async function pintarForm(){
    <span class="fLbl">Categoría</span><div class="fOps">${CATS.map(([k,n])=>`<button class="${F.c===k?'on':''}" data-mc="${k}" aria-pressed="${F.c===k}">${n}</button>`).join('')}</div>
    ${campoArchivo(F,false,null)}
    <span class="fLbl">¿Quién lo ve?</span>
-   <div class="fSeg"><button class="${F.todas?'on':''}" data-mf="todas">Todas mis pacientes</button><button class="${F.todas?'':'on'}" data-mf="algunas">Elegir pacientes</button></div>
+   <div class="fSeg"><button class="${F.todas?'on':''}" data-mf="todas">Todo mi listado</button><button class="${F.todas?'':'on'}" data-mf="algunas">Elegir pacientes</button></div>
    ${F.todas?'':`<div class="fOps">${PRO_PACS.map(p=>`<button class="${F.para.includes(String(p.id))?'on':''}" data-mpac="${esc(p.id)}" aria-pressed="${F.para.includes(String(p.id))}">${esc(p.nombre)}</button>`).join('')||'<span class="mut">Aún no tienes pacientes en la app.</span>'}</div>`}
    ${avisoHtml}
    <p class="err" role="alert" style="color:var(--bad);font-size:14px;margin:8px 0 0">${esc(F.err)}</p>
@@ -361,7 +361,7 @@ async function guardar(F,mat,b){
  if(F.modo==='nuevo'){
   if(F.t.trim().length<2)F.err='Escribe el nombre del material.';
   else if(!F.file)F.err='Elige el PDF o la imagen del material.';
-  else if(!F.todas&&!F.para.length)F.err='Elige al menos una paciente, o cambia a «Todas mis pacientes».';
+  else if(!F.todas&&!F.para.length)F.err='Elige al menos a una persona, o cambia a «Todo mi listado».';
   if(F.err){pintarForm();return}
   x={t:F.t.trim(),c:F.c,f:null,img:F.file.type==='application/pdf'?0:1,mb:mbDe(F.file),para:F.todas?null:F.para.slice()};
  }else{

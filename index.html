@@ -529,8 +529,8 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
   <li>Si no te llegan: ve a <b>Ajustes › Notificaciones</b>, busca la app y activa <b>Permitir notificaciones</b>.</li>
  </ol></details>
 </div>
-<div class="card" id="avPrueba" hidden><h3>Así se les piden los avisos</h3><p class="mut">Solo en la vista de prueba. Cuando la paciente abre la app desde el ícono de su pantalla de inicio, su bacteria le ofrece activar los avisos con un solo botón.</p><button class="btn2" id="avPver" type="button" style="width:100%;margin-top:10px">Ver la ventana</button>
- <h4 style="margin-top:16px">Así se ven sus avisos</h4><p class="mut" style="font-size:14px;margin:4px 0 0">Los escribe la bacteria que eligió la paciente. En Android sale su dibujo; en iPhone sale el ícono de PautApp.</p><div id="avMuestra"></div></div>
+<div class="card" id="avPrueba" hidden><h3>Así se les piden los avisos</h3><p class="mut">Solo en la vista de prueba. Cuando tu paciente abre la app desde el ícono de su pantalla de inicio, su bacteria le ofrece activar los avisos con un solo botón.</p><button class="btn2" id="avPver" type="button" style="width:100%;margin-top:10px">Ver la ventana</button>
+ <h4 style="margin-top:16px">Así se ven sus avisos</h4><p class="mut" style="font-size:14px;margin:4px 0 0">Los escribe la bacteria que eligió tu paciente. En Android sale su dibujo; en iPhone sale el ícono de PautApp.</p><div id="avMuestra"></div></div>
 <div class="card"><h3>Avisos activos</h3><p class="mut">Elige qué avisos quieres recibir. El domingo a las 19:00 te recordamos tus metas de la semana.</p><h4 style="margin-top:12px">Comidas</h4><p class="mut" style="margin:4px 0 0;font-size:14px">A la hora de cada comida te recordamos registrarla. Si ya la registraste, no te llega. Puedes cambiar la hora si comes a otra.</p><div class="avc" id="hrs"></div><div id="hrs2"></div>
  <h3 style="margin-top:16px">También en tu calendario</h3>
  <p class="mut">Si prefieres, descarga tus avisos y ábrelos: se agregan a tu calendario (iPhone o Android) y te suenan a la hora de cada comida marcada, de tus suplementos y el domingo para revisar tus metas. Duran 4 semanas. El aviso de agua llega solo como aviso del teléfono, porque depende de lo que registres.</p>
@@ -947,7 +947,7 @@ function renderHoy(){
  if(pAnt!=null&&pAnt<100&&p>=100){confeti();toast('¡Pauta completa! Excelente día')}
  pAnt=p;hist[hoy()]=p;save('nut-hist',hist);
  window.NUT_DIA={p,hist,hoy:hoy()};if(window.NUT_MASCOTA)window.NUT_MASCOTA.actualizar(window.NUT_DIA); /* mascota de la app (mascota.js) */
- if(window.NUT_PREMIOS)window.NUT_PREMIOS.actualizar(()=>({hoy:hoy(),lunes:sem.l,hist,metas:SEMANA.map(x=>({id:x.id,n:x.n,m:x.m,dias:(sem.d[x.id]||[]).slice()})),verd:VERD,verds:sem.v.slice(),agua:{ok:aguaOk()}})); /* puntos, premios y calendario (premios.js) */
+ if(window.NUT_PREMIOS)window.NUT_PREMIOS.actualizar(()=>({hoy:hoy(),lunes:sem.l,hist,metas:SEMANA.map(x=>({id:x.id,n:x.n,m:x.m,dias:(sem.d[x.id]||[]).slice()})),verd:VERD,verds:sem.v.slice(),agua:{ok:aguaOk()},det:{com:COM.map(c=>({id:c.id,n:c.n,h:c.h,it:c.it})),gr:GR.map(g=>({id:g.id,n:g.n,c:g.c,p:g.p})),sup:SUP.map(x=>({id:x.id,n:x.n,o:!!x.o})),vaso:VASO,aguaNo:HID_NO,aguaSi:HID_SI_CC,dia}})); /* resumen del mes y detalle de cada día (premios.js, dia.js) */
  renderDias(p);renderSem();renderRec();
 }
 
@@ -1635,13 +1635,13 @@ function pedirAvisos(prueba){
   <p class="avPn">Toca el botón y luego <b>Permitir</b>.</p>
   <button type="button" class="btn" id="avPsi">Activar mis avisos</button>
   <button type="button" class="btn2" id="avPno">Ahora no</button>
-  ${prueba?'<p class="avPn">Vista de prueba: en el teléfono de la paciente aparece sola la primera vez que abre la app desde su pantalla de inicio.</p>':''}</div>`;
+  ${prueba?'<p class="avPn">Vista de prueba: en el teléfono de tu paciente aparece sola la primera vez que abre la app desde su pantalla de inicio.</p>':''}</div>`;
  document.body.appendChild(h);
  const cerrar=()=>{h.remove();pintarBanda()};
  const fin=(t,d)=>{h.querySelector('.avPc').innerHTML=`${fig?`<div class="avPf" aria-hidden="true">${fig}</div>`:''}<h2 id="avPT">${t}</h2><p>${d}</p><button type="button" class="btn" id="avPok">Entendido</button>`;h.querySelector('#avPok').onclick=cerrar;h.querySelector('#avPok').focus()};
  h.querySelector('#avPno').onclick=()=>{if(!prueba){const v=pedidoLeer();pedidoGuardar({n:v.n+1,f:new Date().toISOString()})}cerrar();toast('Te lo vuelvo a ofrecer mañana. También puedes activarlos en Hoy o en Avisos')};
  h.querySelector('#avPsi').onclick=async()=>{
-  if(prueba&&!SOPORTA){fin('¡Listo!','Así se ve en el teléfono de la paciente cuando acepta.');return}
+  if(prueba&&!SOPORTA){fin('¡Listo!','Así se ve en el teléfono de tu paciente cuando acepta.');return}
   const b=h.querySelector('#avPsi');b.disabled=true;b.textContent='Activando…';
   let r;try{r=await activarAvisos(true)}catch(_){r={p:Notification.permission,srv:false}}
   if(!prueba)pedidoGuardar({n:pedidoLeer().n,f:new Date().toISOString()}); /* ya respondió al teléfono: el permiso deja de estar pendiente */
@@ -1751,6 +1751,7 @@ setInterval(renderRec,60000);
 <script src="fotos.js"></script>
 <script src="mascota.js"></script>
 <script src="premios.js"></script>
+<script src="dia.js"></script>
 <script src="auth.js"></script>
 </body>
 </html>

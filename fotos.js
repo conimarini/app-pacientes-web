@@ -244,7 +244,7 @@ function ver(f,quien,listo){
  V.innerHTML=`<div><img alt="Foto de ${esc(f.tiempo_nombre||'comida')}"><div class="in">
   <h3 style="font-size:19px">${esc(f.tiempo_nombre||'Comida')} · ${esc(fmtDia(f.fecha))}</h3>
   <p class="mut" style="margin:2px 0 0">Enviada a las ${esc(new Date(f.creado_at).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}))}</p>
-  ${pro?`<label class="fLbl" for="fvCom">Comentario para la paciente</label><textarea id="fvCom" maxlength="500" placeholder="Ej.: ¡Muy buen plato! Suma una porción de verduras.">${esc(f.comentario||'')}</textarea>`
+  ${pro?`<label class="fLbl" for="fvCom">Comentario para tu paciente</label><textarea id="fvCom" maxlength="500" placeholder="Ej.: ¡Muy buen plato! Suma una porción de verduras.">${esc(f.comentario||'')}</textarea>`
    :(f.comentario?`<div class="fCom"><b>Constanza:</b> ${esc(f.comentario)}</div>`:`<p class="note">Constanza la verá en su panel${f.vista_at?' (ya la revisó)':''}.</p>`)}
   <div class="fAcc">${pro?'<button class="pri" data-fa="com">Guardar comentario</button>':''}<button class="${pro?'':'pri'}" data-fa="cerrar">Cerrar</button>${pro?'':'<button class="pel" data-fa="quitar">Quitar foto</button>'}</div>
  </div></div>`;
@@ -343,11 +343,11 @@ async function lista_(){
  P.innerHTML=barra('Panel de Constanza')+`<main class="wrap"><div class="card hero" style="margin-top:16px">
   <h2 style="font-size:24px"><span class="ib" style="--c:var(--acc)">${CAM}</span>Fotos de comidas</h2>
   <p class="mut">Actívalas solo a quien lo necesite y elige qué comidas y cuándo. Cada paciente ve lo que le pides al abrir su app, y puedes cambiarlo o apagarlo cuando quieras.</p>
-  <p class="mut" style="margin-top:6px">Toca una paciente para ajustar también sus distribuciones de porciones, sus recordatorios de agua y suplementos, y su meta de entrenamientos.</p>
+  <p class="mut" style="margin-top:6px">Toca un nombre para ajustar también sus distribuciones de porciones, sus recordatorios de agua y suplementos, y su meta de entrenamientos.</p>
   <p style="margin:8px 0 0;font-weight:700">${act===0?'Ninguna paciente con fotos activadas.':act===1?'1 paciente con fotos activadas.':act+' pacientes con fotos activadas.'}</p></div>
   <div id="fpMat"></div>
   <div class="card fBorra"><h3 style="font-size:20px">Borrado automático</h3>
-  <p class="mut">Cada foto se borra sola a los <b data-fb-dias>${plazo} días</b> de enviada, en todas las pacientes. Cámbialo cuando quieras.</p>
+  <p class="mut">Cada foto se borra sola a los <b data-fb-dias>${plazo} días</b> de enviada, para cada paciente. Cámbialo cuando quieras.</p>
   <div class="fOps">${[30,45,60,90].map(n=>`<button class="${n===plazo?'on':''}" data-fb="${n}" aria-pressed="${n===plazo}">${n} días</button>`).join('')}</div>
   <label class="fOtro">Otro plazo: <input type="number" inputmode="numeric" min="${DMIN}" max="${DMAX}" value="${plazo}" id="fbOtro" aria-label="Días antes de borrar las fotos"> días <button data-fb="otro">Usar</button></label>
   <p class="err" id="fbErr" role="alert" style="color:var(--bad);font-size:14px;margin:6px 0 0"></p></div>
@@ -375,7 +375,7 @@ async function detalle(pac){
   const sel=c=>plan.comidas.length===0?false:plan.comidas.includes(c);
   return `<div class="card hero" style="margin-top:16px">
    <h2 style="font-size:24px">${esc(pac.nombre)}</h2>
-   <div class="sup" style="border-top:0;margin-top:6px"><div><b>Fotos de comidas</b><div class="mut">${plan.activo?'Activadas: la paciente ve la opción en su app.':'Apagadas: la paciente no ve nada.'}</div></div>
+   <div class="sup" style="border-top:0;margin-top:6px"><div><b>Fotos de comidas</b><div class="mut">${plan.activo?'Activadas: tu paciente ve la opción en su app.':'Apagadas: tu paciente no ve nada.'}</div></div>
     <button class="ios${plan.activo?' on':''}" role="switch" aria-checked="${plan.activo}" aria-label="Fotos de comidas" data-fp="activo"><span></span></button></div>
    ${plan.activo?`
    <span class="fLbl">Atajos</span>
@@ -385,8 +385,8 @@ async function detalle(pac){
    <span class="fLbl">¿Cuándo?</span>
    <div class="fSeg"><button class="${plan.modo==='dias'?'on':''}" data-fp="dias">Días fijos</button><button class="${plan.modo==='veces'?'on':''}" data-fp="veces">Veces por semana</button></div>
    ${plan.modo==='dias'?`<div class="fDs">${DC.map((d,i)=>`<button class="${plan.dias.includes(i+1)?'on':''}" data-fd="${i+1}" aria-label="${DIAS[i]}" aria-pressed="${plan.dias.includes(i+1)}">${d}</button>`).join('')}</div>`
-    :`<div class="fStep"><button data-fp="menos" aria-label="Una vez menos">−</button><b>${plan.veces_semana}</b><span>${plan.veces_semana===1?'vez':'veces'} por semana, los días que ella elija</span><button data-fp="mas" aria-label="Una vez más">+</button></div>`}
-   <label class="fLbl" for="fpNota">Nota para la paciente (opcional)</label>
+    :`<div class="fStep"><button data-fp="menos" aria-label="Una vez menos">−</button><b>${plan.veces_semana}</b><span>${plan.veces_semana===1?'vez':'veces'} por semana, los días que elija</span><button data-fp="mas" aria-label="Una vez más">+</button></div>`}
+   <label class="fLbl" for="fpNota">Nota para tu paciente (opcional)</label>
    <textarea id="fpNota" maxlength="300" placeholder="Ej.: Saca la foto antes de empezar a comer, con todo el plato a la vista.">${esc(plan.nota)}</textarea>
    <div class="fVe"><b>Verá:</b> ${esc(resumen(plan,com,'pac'))}.</div>`:''}
    <p class="err" id="fpErr" role="alert" style="color:var(--bad);font-size:14px;margin:8px 0 0"></p>

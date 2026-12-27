@@ -129,17 +129,17 @@ function pantallaConsentimiento(){
 /* Cuenta solo de profesional (sin pauta propia): va directo al panel */
 function pantallaPro(){
  pantalla(`<h2>Hola, Constanza</h2><p class="mut">Tu cuenta es de profesional. Desde el panel activas las fotos de comidas de tus pacientes y revisas lo que te envían.</p>
- <button class="btn" type="button" id="aPanel">Abrir panel</button><button class="btn2" type="button" id="aInv">Invitar a una paciente</button><button class="btn2" type="button" id="aSalir">Cerrar sesión</button>`);
+ <button class="btn" type="button" id="aPanel">Abrir panel</button><button class="btn2" type="button" id="aInv">Invitar paciente</button><button class="btn2" type="button" id="aSalir">Cerrar sesión</button>`);
  q('#aPanel').onclick=()=>{A.hidden=true;window.NUT_PANEL_CERRADO=pantallaPro;window.NUT_FOTOS&&window.NUT_FOTOS.panel()};
  q('#aInv').onclick=()=>pantallaInvitar(pantallaPro);
  q('#aSalir').onclick=()=>salir();
 }
 
-/* Invitar a una paciente: crea su cuenta y entrega un enlace de un solo uso para mandarlo por WhatsApp.
+/* Invitar paciente: crea su cuenta y entrega un enlace de un solo uso para mandarlo por WhatsApp.
    La paciente elige su clave al abrirlo; nadie más la ve. */
 function pantallaInvitar(volver){
  const atras=volver||(()=>{A.hidden=true});
- pantalla(`<h2>Invitar a una paciente</h2><p class="mut">Se crea su cuenta y te doy un enlace para mandárselo por WhatsApp. Al abrirlo, ella elige su propia clave. El enlace sirve una sola vez y vence en 1 hora.</p>
+ pantalla(`<h2>Invitar paciente</h2><p class="mut">Se crea su cuenta y te doy un enlace para mandárselo por WhatsApp. Al abrirlo, tu paciente elige su propia clave. El enlace sirve una sola vez y vence en 1 hora.</p>
  <form id="fInv" novalidate><label for="iNom">Nombre</label><input id="iNom" type="text" autocomplete="off" maxlength="80" required style="width:100%;box-sizing:border-box;font:inherit;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-top:6px">
  <label for="iMail">Correo</label><input id="iMail" type="email" autocomplete="off" required>
  <button class="btn" type="submit">Crear enlace</button><button class="btn2" type="button" id="aVolver">Volver</button><p class="err" id="aErr" role="alert"></p></form><div id="iRes"></div>`);
@@ -381,7 +381,7 @@ async function descargar(){
 window.NUT_CUENTA=()=>{
  const o=document.getElementById('pSheet');
  o.innerHTML=`<div role="dialog" aria-label="Mi cuenta"><div style="padding:20px;max-height:85vh;overflow:auto"><h2 style="font-size:22px">Mi cuenta</h2><p class="mut" style="grid-column:auto">${esc(S&&S.user.email)}</p>
- ${window.NUT_PRO?'<button class="cta" data-c="panel">Panel de Constanza<small>Activar y revisar las fotos de comidas de tus pacientes</small></button><button class="cta" data-c="invitar">Invitar a una paciente<small>Crea su cuenta y un enlace para mandárselo por WhatsApp</small></button>':''}
+ ${window.NUT_PRO?'<button class="cta" data-c="panel">Panel de Constanza<small>Activar y revisar las fotos de comidas de tus pacientes</small></button><button class="cta" data-c="invitar">Invitar paciente<small>Crea su cuenta y un enlace para mandárselo por WhatsApp</small></button>':''}
  <button class="cta" data-c="clave">Cambiar mi clave</button>
  <button class="cta" data-c="ver">Ver cómo usamos tus datos<small>El consentimiento que aceptaste (${VERSION})</small></button>
  <button class="cta" data-c="bajar">Descargar mis datos<small>Un archivo con tu pauta y tus registros (las fotos se pueden ver en la app)</small></button>

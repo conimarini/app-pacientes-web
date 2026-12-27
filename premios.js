@@ -125,7 +125,7 @@ const INS=[
  {id:'racha3',n:'3 días seguidos',d:'Tres días seguidos con al menos la mitad de tu pauta',c:'#e0883a',ic:'<path d="M12 3c3 4 5 6 5 10a5 5 0 01-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/>'},
  {id:'racha7',n:'Semana seguida',d:'Siete días seguidos',c:'#d9534f',ic:'<path d="M12 3c3 4 5 6 5 10a5 5 0 01-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/><path d="M10 15h4"/>'},
  {id:'racha14',n:'Dos semanas',d:'Catorce días seguidos',c:'#b5651d',ic:'<path d="M7 4h10v4a5 5 0 01-10 0z"/><path d="M12 13v4M8 21h8M9 17h6"/>'},
- {id:'agua5',n:'Bien hidratada',d:'Cumple tu meta de agua 5 días',c:'#1e88e5',ic:'<path d="M12 3c3 4 6 7.2 6 11a6 6 0 01-12 0c0-3.8 3-7 6-11z"/>'},
+ {id:'agua5',n:'Buena hidratación',d:'Cumple tu meta de agua 5 días',c:'#1e88e5',ic:'<path d="M12 3c3 4 6 7.2 6 11a6 6 0 01-12 0c0-3.8 3-7 6-11z"/>'},
  {id:'semana',n:'Semana redonda',d:'Cumple todas tus metas de una semana',c:'#7cc04f',ic:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>'},
  {id:'mes20',n:'Mes constante',d:'20 días con tu meta en un mismo mes',c:'#c9941a',ic:'<circle cx="12" cy="9" r="5"/><path d="M8.5 13l-1.5 8 5-3 5 3-1.5-8"/>'}
 ];
@@ -334,7 +334,8 @@ function abrir(){
   document.body.appendChild(V);
   V.addEventListener('click',clicVista);
   V.addEventListener('submit',e=>e.preventDefault());
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&V&&!V.hidden)cerrar()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&V&&!V.hidden&&!document.querySelector('.ddV:not([hidden])'))cerrar()});
+  V.addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('[data-pz-dia]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();c.click()}});
  }
  mesOff=0;pintarVista();V.hidden=false;requestAnimationFrame(()=>V.classList.add('on'));
  V.querySelector('.pzP').scrollTop=0;
@@ -355,7 +356,9 @@ function secCalendario(C){
   else if(v>=META){cl='c-meta';sub='✓';lab=`meta cumplida, ${v}%`}
   else if(v>0){cl='c-av';sub=v+'%';lab=`${v}% de tu pauta`}
   else{cl='c-sin';sub=esHoy?'':'–';lab='sin registro'}
-  celdas.push(`<div class="${cl}${esHoy?' c-hoy':''}" aria-label="${d} de ${MESES[m]}${esHoy?', hoy':''}: ${lab}">${d}<small>${esHoy&&!v?'hoy':sub}</small></div>`);
+  /* cada día que ya pasó se toca para ver todo lo que registró ese día (dia.js) */
+  const toca=!fu&&window.NUT_DIADET?` data-pz-dia="${k}" role="button" tabindex="0"`:'';
+  celdas.push(`<div class="${cl}${esHoy?' c-hoy':''}"${toca} aria-label="${d} de ${MESES[m]}${esHoy?', hoy':''}: ${lab}${toca?'. Toca para ver tu día':''}">${d}<small>${esHoy&&!v?'hoy':sub}</small></div>`);
  }
  const actual=mesOff===0,quedan=M.ult-M.pas;
  const pct=M.pas?Math.round(M.reg/M.pas*100):0;
@@ -366,7 +369,7 @@ function secCalendario(C){
  <div class="pzBar" aria-hidden="true"><i style="width:${pct}%"></i></div>
  <div class="pzCal" role="group" aria-label="Calendario de ${MESES[m]}">${['L','M','M','J','V','S','D'].map(x=>`<span aria-hidden="true">${x}</span>`).join('')}${celdas.join('')}</div>
  <div class="pzLeg"><span><i style="background:#0b5a33"></i>Día completo</span><span><i style="background:#17a673"></i>Meta cumplida</span><span><i style="background:color-mix(in srgb,#d9b22b 30%,var(--card))"></i>Avance</span><span><i style="background:var(--line)"></i>Sin registro</span></div>
- <p class="pzNota">Tu meta del día es completar al menos el ${META}% de tu pauta.${DEMO()?' Perfil de prueba: los días anteriores sin registro aparecen con datos de ejemplo.':''}</p>
+ <p class="pzNota">Toca un día para ver todo lo que registraste. Tu meta del día es completar al menos el ${META}% de tu pauta.${DEMO()?' Perfil de prueba: los días anteriores sin registro aparecen con datos de ejemplo.':''}</p>
 </section>`;
 }
 function secRecompensas(C){
@@ -392,6 +395,7 @@ function pintarVista(){
  ${secCalendario(C)}${secRecompensas(C)}${secInsignias(C)}`;
 }
 function clicVista(e){
+ {const c=e.target.closest('[data-pz-dia]');if(c&&window.NUT_DIADET){window.NUT_DIADET.abrir(c.dataset.pzDia);return}}
  if(e.target===V||e.target.closest('[data-pz-x]')){cerrar();return}
  const b=e.target.closest('button');if(!b)return;
  const R=leer();
@@ -404,6 +408,7 @@ function aviso(t){if(typeof toast==='function')toast(t);}
 function actualizar(){
  if(!leerDatos())return;
  const R=leer(),A=app();
+ if(window.NUT_DIADET)window.NUT_DIADET.archivar(leerDatos()); /* copia del día en el teléfono, para verlo después en el calendario */
  /* guarda el agua de hoy y el resultado de esta semana */
  let cambio=false;
  const a=A.agua?1:0;if(!R.d[A.hoyK]||R.d[A.hoyK].a!==a){R.d[A.hoyK]={a};cambio=true}
