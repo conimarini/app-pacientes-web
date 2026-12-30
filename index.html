@@ -1288,7 +1288,7 @@ function draw(){
  if(!s.length){$('gley').hidden=true;svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mut)">Sin datos aún</text>`;$('gres').textContent='';return}
  const col=COLV[varSel]||'var(--g)',k=varSel;
  const f=s[0],l=s[s.length-1],dt=l[k]-f[k],dec=k==='cc'?2:1,d1=Math.round(dt*10**dec)/10**dec;
- $('gres').innerHTML=s.length<2?`<span class="mut">Con tu próxima evaluación verás aquí cómo cambia.</span>`:`<span class="${tono(k,d1)}">${F[k].c||F[k].n}: ${d1===0?'sin cambio':(dt<0?'bajó ':'subió ')+num(Math.abs(dt),dec)+unidad(k)}</span> <span class="mut" style="font-weight:400">desde el ${esc(fmtF(f.f,{day:'numeric',month:'short'}))}</span>`;
+ $('gres').innerHTML=s.length<2?`<span class="mut">Con tu próxima evaluación verás aquí cómo cambia.</span>`:`<span class="${tono(k,d1)}">${F[k].c||F[k].n}: ${d1===0?'sin cambio':(dt<0?'−':'+')+num(Math.abs(dt),dec)+unidad(k)}</span> <span class="mut" style="font-weight:400">desde el ${esc(fmtF(f.f,{day:'numeric',month:'short'}))}</span>`;
  const ys=s.map(e=>e[k]);let mn=Math.min(...ys),mx=Math.max(...ys);if(mn===mx){mn-=1;mx+=1}const pad=(mx-mn)*.2;mn-=pad;mx+=pad;
  const X=i=>s.length===1?W/2:pl+20+i*(W-pl-pr-40)/(s.length-1),Y=y=>pt+(mx-y)*(H-pt-pb)/(mx-mn);
  const rg=rangoDe(l,k);let banda='';
