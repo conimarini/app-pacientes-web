@@ -59,6 +59,20 @@ header .marca{font-size:14px;opacity:.75;margin:0 0 10px}
 .hero{margin-top:-70px;position:relative}
 .platoW{max-width:340px;margin:-6px auto 0}#plato{width:100%;display:block}
 .pendL{text-align:center;margin:4px 0 0;font-weight:700;color:var(--acc)}
+.pendOk{display:block}
+.pendBtn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:8px 10px 8px 14px;border-radius:16px;border:2px solid var(--pend);background:color-mix(in srgb,var(--pend) 9%,var(--card));color:var(--pendT);font-weight:700;font-size:15px;text-align:left;line-height:1.25}
+.pendBtn>span:first-child{min-width:0}.pendBtn b{font-weight:800}
+.pendVer{flex:none;display:inline-flex;align-items:center;gap:2px;white-space:nowrap;font-size:14px;font-weight:800;background:var(--pend);color:#fff;border-radius:999px;padding:5px 8px 5px 12px}
+.pendGira{display:inline-flex;transform:rotate(90deg);transition:transform .2s}.pendGira.on{transform:rotate(-90deg)}
+.pendLista{display:grid;gap:6px;margin-top:8px}
+.pendLista[hidden]{display:none}
+.pendLista button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-height:46px;padding:8px 12px 8px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--pend) 45%,var(--line));background:var(--card);color:var(--ink);font-weight:700;font-size:15px;text-align:left}
+.pendLista button svg{justify-self:end;color:var(--pendT)}
+.pendTag{display:inline-block;font-size:12.5px;font-weight:800;color:#fff;background:var(--pend);border-radius:999px;padding:1px 9px;vertical-align:1px;font-family:Figtree,sans-serif}
+:root{--pend:#b45309;--pendT:light-dark(#8a3b06,#fbbf6a)}
+.pendFoco{animation:pendFoco .8s ease-in-out 4}
+@keyframes pendFoco{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 4px var(--pend)}}
+.recIr{width:100%;text-align:left;color:inherit;font:inherit}.recIr .recVer{margin-left:auto;flex:none;font-weight:800;font-size:14px;color:var(--pendT);white-space:nowrap}
 .ring{display:flex;gap:18px;align-items:center}
 .ring svg{flex:none}
 .ring b{font-size:44px;font-weight:800;line-height:1}
@@ -80,7 +94,7 @@ header .marca{font-size:14px;opacity:.75;margin:0 0 10px}
 <div class="avBanda" id="avBanda" hidden></div>
 <div class="card hero">
  <div class="platoW"><svg id="plato" viewBox="0 0 280 210" role="img" aria-label="Plato del día por grupo de alimentos"></svg><b id="pct" hidden></b></div>
- <p class="pendL" id="pend"></p>
+ <div class="pendL" id="pend" aria-live="polite"></div>
  <div class="tot" id="tot"></div>
  <p class="note">Pauta de ejemplo armada con el formato de tu consulta.</p>
 </div>
@@ -128,6 +142,10 @@ header .marca{font-size:14px;opacity:.75;margin:0 0 10px}
 .it .ico{color:var(--c);display:flex}
 .meal h3{font-size:19px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .meal h3 span{font-size:14px;font-weight:400;color:var(--mut)}
+.meal.atr .hr{border-color:var(--pend);color:var(--pendT);border-width:3px}
+.meal.atr .bx{background:color-mix(in srgb,var(--pend) 8%,var(--card));outline:2px solid color-mix(in srgb,var(--pend) 40%,transparent)}
+.meal.atr h3::after{content:"Pendiente";font-size:13px;font-weight:700;color:#fff;background:var(--pend);border-radius:999px;padding:2px 10px;margin-left:auto;font-family:Figtree,sans-serif}
+.meal.atr .it:not(.on){border-style:dashed;border-color:color-mix(in srgb,var(--pend) 70%,var(--line))}
 .meal.lista h3::after{content:"Lista";font-size:13px;font-weight:700;color:#fff;background:var(--g);border-radius:999px;padding:2px 10px;margin-left:auto}
 .its{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .it{display:flex;align-items:center;gap:8px;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:6px 12px;text-align:left;font-size:15px}
@@ -862,11 +880,10 @@ const completa=c=>c.it.every((_,i)=>dia.k[c.id+i]);
 
 function pendientes(){
  const out=[],m=ahora();
- COM.forEach(c=>{if(!completa(c)&&m>=min(c.h)+60){const f=c.it.filter((_,i)=>!dia.k[c.id+i]).map(([g,n,a])=>`${por(n)} p. ${(a||G[g].n).toLowerCase()}`);out.push(`${c.n} de las ${c.h}: ${f.join(', ')}`)}});
- const avance=Math.min(1,Math.max(0,(m-min('07:30'))/(min('21:00')-min('07:30'))));
- const esp=Math.floor(metaAgua()/VASO*avance);
- if(dia.agua<esp)out.push(`Agua: deberías llevar unos ${esp} vasos y llevas ${dia.agua}`);
- SUP.forEach(s=>{const c=supCfg(s),h=c.horas[0]||(s.o?null:'20:00');if(h&&!dia.s[s.id]&&c.dias.includes(dowHoy())&&m>=min(h))out.push(`${s.n}: ${s.d}`)});
+ /* pendiente = ya pasó su hora: una comida, cuando terminó su horario (ej. 17:30 – 18:30 → desde las 18:30; sin horario de término, una hora después) */
+ COM.forEach((c,ci)=>{const hs=String(c.hs||'').match(/\d{1,2}:\d{2}/g),fin=hs&&hs.length>1?min(hs[hs.length-1]):min(c.h)+60;if(!completa(c)&&m>=fin){const f=c.it.filter((_,i)=>!dia.k[c.id+i]).map(([g,n,a])=>`${por(n)} p. ${(a||G[g].n).toLowerCase()}`);out.push({t:`${c.n} de las ${c.h}: ${f.join(', ')}`,c:`${c.n} · ${c.h}`,ir:{com:ci}})}});
+ /* el agua no tiene horario: nunca cuenta como pendiente (Constanza, 30 dic). Un suplemento, solo si tiene hora y ya pasó */
+ SUP.forEach(s=>{const c=supCfg(s),h=c.horas[0];if(h&&!dia.s[s.id]&&c.dias.includes(dowHoy())&&m>=min(h))out.push({t:`${s.n}: ${s.d}`,c:s.n,ir:{sup:s.id}})});
  return out;
 }
 
@@ -920,6 +937,29 @@ function planAgua(){
  ${opc?'<p class="hpX">Los vasos con borde punteado son opcionales: tómalos si puedes.</p>':''}
  <p class="hpX">Es tu mínimo: si tienes sed, puedes tomar más.</p>`;
 }
+/* Lo pendiente del día: bajo el plato, un botón dice cuántos registros faltan; al tocarlo te lleva al lugar exacto y lo marca */
+let pendAbierto=false;
+const flechaIr='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+function pintarPend(p,PE){
+ const w=$('pend'),n=PE.length;
+ if(p>=100||!n){pendAbierto=false;w.innerHTML=`<span class="pendOk">${p>=100?'¡Pauta completa!':'Vas al día'}</span>`;return}
+ const tx=n===1?`1 registro pendiente: <b>${esc(PE[0].c)}</b>`:`${n} registros pendientes`;
+ w.innerHTML=`<button type="button" class="pendBtn" ${n===1?'data-pir="0"':`data-pabre="1" aria-expanded="${pendAbierto}" aria-controls="pendLista"`}><span>${tx}</span>${n===1?`<span class="pendVer">Ver ${flechaIr}</span>`:`<span class="pendVer">${pendAbierto?'Ocultar':'Ver cuáles'} <span class="pendGira${pendAbierto?' on':''}">${flechaIr}</span></span>`}</button>`
+  +(n>1?`<div class="pendLista" id="pendLista"${pendAbierto?'':' hidden'}>${PE.map((x,i)=>`<button type="button" data-pir="${i}"><span>${esc(x.c)}</span>${flechaIr}</button>`).join('')}</div>`:'');
+}
+function irPendiente(i){
+ const x=pendientes()[i];if(!x)return;
+ const vh=$('v-hoy');if(vh&&vh.hidden){const nb=document.querySelector('nav button[data-v="hoy"]');if(nb)nb.click()}
+ let el=null,fino=[];
+ if(x.ir.com!=null){el=document.querySelectorAll('#comidas>.meal')[x.ir.com];if(el){const c=COM[x.ir.com];fino=[...el.querySelectorAll('.it')].filter(b=>!dia.k[b.dataset.k]&&b.dataset.k.startsWith(c.id))}}
+ else if(x.ir.agua){el=$('bot')&&$('bot').closest('.card');const d=$('agua').querySelector('.dot:not(.on)');if(d)fino=[d]}
+ else if(x.ir.sup){el=document.querySelector(`#sups .sup[data-sup="${CSS.escape(x.ir.sup)}"]`);if(el)fino=[el.querySelector('.ios')].filter(Boolean)}
+ if(!el)return;
+ const suave=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ setTimeout(()=>{el.scrollIntoView({behavior:suave?'smooth':'auto',block:'center'});
+  el.classList.remove('avFoco');void el.offsetWidth;el.classList.add('avFoco');setTimeout(()=>el.classList.remove('avFoco'),2700);
+  fino.forEach(f=>{f.classList.remove('pendFoco');void f.offsetWidth;f.classList.add('pendFoco')});setTimeout(()=>fino.forEach(f=>f.classList.remove('pendFoco')),3400)},vh&&vh.hidden?260:0);
+}
 /* lo que usan las mejoras (mejoras.js): pauta, tabla de intercambios y registro */
 window.NUT_APP={PERF,GR,EQ,PID,load,save,get hist(){return hist},get evals(){return evals}};
 function renderHoy(){
@@ -927,29 +967,29 @@ function renderHoy(){
  const t=consumido();
  $('tot').innerHTML=GR.map(g=>{const v=t[g.id]||0;return `<div><span class="ib" style="--c:${g.c}">${ic(g.id,17)}</span><span>${g.n}</span><b>${por(v)}/${g.p}</b><div class="b"><i style="width:${Math.min(100,v/g.p*100)}%;background:${g.c}"></i></div></div>`}).join('');
  const ah=COM.findIndex((c,i)=>{const m=ahora(),nx=COM[i+1];return m>=min(c.h)-30&&(!nx||m<min(nx.h)-30)});
- $('comidas').innerHTML=COM.map((c,ci)=>`<div class="meal${completa(c)?' lista':ci===ah?' ahora':''}"><div class="hr">${completa(c)?'✓':c.h}</div><div class="bx"><h3>${c.n}${c.hs?` <span>${c.hs}</span>`:''}</h3>
+  const PE=pendientes(),atr=new Set(PE.filter(x=>x.ir.com!=null).map(x=>x.ir.com)),supAtr=new Set(PE.filter(x=>x.ir.sup).map(x=>x.ir.sup)),aguaAtr=PE.some(x=>x.ir.agua);
+ $('comidas').innerHTML=COM.map((c,ci)=>`<div class="meal${completa(c)?' lista':atr.has(ci)?' atr':ci===ah?' ahora':''}"><div class="hr">${completa(c)?'✓':c.h}</div><div class="bx"><h3>${c.n}${c.hs?` <span>${c.hs}</span>`:''}</h3>
   <div class="its">${c.it.map(([g,n,a],i)=>`<button class="it${dia.k[c.id+i]?' on':''}" style="--c:${G[g].c}" data-k="${c.id+i}"><i></i><span class="ico">${ic(g,16)}</span>${por(n)} p. ${a||G[g].n}</button>`).join('')}</div>
   <details class="exd"><summary>Ver ejemplo de comida</summary><ul class="ej">${c.ej.map(x=>`<li>${x}</li>`).join('')}</ul></details>
   ${completa(c)?'':`<button class="todo" data-todo="${c.id}">Marcar toda la comida</button>`}</div></div>`).join('')+`<p class="note">${NOTAS.join(' ')}</p>`;
  if(window.NUT_SENS&&AJ.sens)window.NUT_SENS.pintar($('comidas'),COM,hoy(),load,save); /* hambre, saciedad y emociones (seguimiento.js), solo si Constanza lo activó */
  const n=Math.ceil(metaAgua()/VASO);
  $('tNo').classList.toggle('on',!dia.ent);$('tSi').classList.toggle('on',dia.ent);
- $('aguaTxt').textContent=`${dia.agua} de ${n} vasos de 200 cc · ${num(dia.agua*VASO/1000,1)} de ${num(metaAgua()/1000,1)} L`;
+ $('aguaTxt').innerHTML=esc(`${dia.agua} de ${n} vasos de 200 cc · ${num(dia.agua*VASO/1000,1)} de ${num(metaAgua()/1000,1)} L`)+(aguaAtr?' <span class="pendTag">Pendiente</span>':'');
  {const nv=Math.max(n,dia.agua); /* sin máximo: el botón + suma vasos sobre la meta (tope técnico 30) */
  $('agua').innerHTML=Array.from({length:nv},(_,i)=>`<button class="dot${i<dia.agua?' on':''}" data-a="${i}" aria-label="Vaso ${i+1}">${i+1}</button>`).join('')+(dia.agua>=n&&nv<30?`<button class="dot mas" data-a="${nv}" aria-label="Sumar un vaso más">+</button>`:'');}
  pintarBotella(Math.min(1,dia.agua/n));
  $('hidEnt').innerHTML=dia.ent?planAgua():'';
  const ag=AJ.agua;
  $('aguaAv').textContent=!aguaAviso()?'':aguaOk()?'Cumpliste tu meta de agua de hoy. Hoy no te enviaremos más avisos de agua.':`${dia.at?'Último vaso registrado a las '+hTx(dia.at)+'. ':''}Si pasan ${ag.horas} ${ag.horas===1?'hora':'horas'} sin que registres agua (entre las ${hTx(ag.desde)} y las ${hTx(ag.hasta)}), te avisamos.`;
- $('sups').innerHTML=SUP.map(s=>`<div class="sup"><div><b>${s.n}</b>${s.o?' <span class="mut">(opcional)</span>':''}<div class="mut">${s.d}</div>${supAvTxt(s)}</div><button class="ios${dia.s[s.id]?' on':''}" role="switch" aria-checked="${!!dia.s[s.id]}" aria-label="${s.n} ${dia.s[s.id]?'tomado':'pendiente'}" data-s="${s.id}"><span></span></button></div>`).join('');
+ $('sups').innerHTML=SUP.map(s=>`<div class="sup${supAtr.has(s.id)?' atr':''}" data-sup="${esc(s.id)}"><div><b>${s.n}</b>${supAtr.has(s.id)?' <span class="pendTag">Pendiente</span>':''}${s.o?' <span class="mut">(opcional)</span>':''}<div class="mut">${s.d}</div>${supAvTxt(s)}</div><button class="ios${dia.s[s.id]?' on':''}" role="switch" aria-checked="${!!dia.s[s.id]}" aria-label="${s.n} ${dia.s[s.id]?'tomado':'pendiente'}" data-s="${s.id}"><span></span></button></div>`).join('');
  /* % del día: porciones + agua + suplementos obligatorios */
  const totP=GR.reduce((a,g)=>a+g.p,0),hechoP=GR.reduce((a,g)=>a+Math.min(t[g.id]||0,g.p),0);
  const ob=SUP.filter(s=>!s.o);
  const p=Math.round(((hechoP/totP)*.7+Math.min(1,dia.agua/n)*.2+(ob.filter(s=>dia.s[s.id]).length/ob.length)*.1)*100);
  $('pct').textContent=p+'%';
  $('plato').innerHTML=plato(t,p);
- const pe=pendientes().length;
- $('pend').textContent=p>=100?'¡Pauta completa!':pe?`${pe} pendientes atrasados`:'Vas al día';
+  pintarPend(p,PE);
  if(pAnt!=null&&pAnt<100&&p>=100){confeti();toast('¡Pauta completa! Excelente día')}
  pAnt=p;hist[hoy()]=p;save('nut-hist',hist);
  window.NUT_DIA={p,hist,hoy:hoy()};if(window.NUT_MASCOTA)window.NUT_MASCOTA.actualizar(window.NUT_DIA); /* mascota de la app (mascota.js) */
@@ -1268,7 +1308,7 @@ const ro=new ResizeObserver(()=>{if(!$('v-prog').hidden)draw()});ro.observe($('g
 function renderRec(){
  const p=pendientes();
  $('recSub').textContent=p.length?'Lo que se te ha atrasado hoy:':'Vas al día con tu pauta.';
- $('recs').innerHTML=p.length?p.map(x=>`<div class="rec"><i></i><div>${esc(x)}</div></div>`).join(''):'<div class="rec ok"><i></i><div><b>Nada atrasado por ahora.</b></div></div>';
+ $('recs').innerHTML=p.length?p.map((x,i)=>`<button type="button" class="rec recIr" data-pir="${i}"><i></i><div>${esc(x.t)}</div><span class="recVer" aria-hidden="true">Ver ›</span></button>`).join(''):'<div class="rec ok"><i></i><div><b>Nada atrasado por ahora.</b></div></div>';
  const AVD=distsAviso();
  $('hrs').innerHTML=AVD.map(({d,dias},di)=>{const sel=hrsDe(d);
   return `${AVD.length>1?`<h5>${esc((d.n||'Distribución '+(di+1))+(dias&&AJN?' · '+AJN.cuandoDias(dias):''))}</h5>`:''}${comDe(d).map(c=>{const on=sel.includes(c.h),h=horaAv(c),pr=h!==c.h;
@@ -1284,6 +1324,8 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.form)return;
  const g=()=>{save('nut-dia3',dia);renderHoy()};
  if(b.dataset.undo){return}
+ else if(b.dataset.pir!=null){irPendiente(+b.dataset.pir)}
+ else if(b.dataset.pabre){pendAbierto=!pendAbierto;pintarPend(pAnt||0,pendientes())}
  else if(b.dataset.hreset){delete avHora[b.dataset.hreset];save('nut-av-hora',avHora);toast('Aviso a la hora de tu pauta');renderRec();syncPush()}
  else if(b.dataset.k){const c=COM.find(x=>b.dataset.k.startsWith(x.id)),was=completa(c);dia.k[b.dataset.k]=!dia.k[b.dataset.k];g();syncEstado();if(!was&&completa(c)&&pAnt<100){toast('¡Bien! '+c.n+' completo');SX('logro',`#comidas>.meal:nth-child(${COM.indexOf(c)+1}) .hr`)}}
  else if(b.dataset.todo){const c=COM.find(x=>x.id===b.dataset.todo),prev=JSON.stringify(dia.k);c.it.forEach((_,i)=>dia.k[c.id+i]=true);g();syncEstado();if(pAnt<100){toast('¡Bien! '+c.n+' completo',()=>{dia.k=JSON.parse(prev);g();syncEstado()});SX('logro',`#comidas>.meal:nth-child(${COM.indexOf(c)+1}) .hr`)}}

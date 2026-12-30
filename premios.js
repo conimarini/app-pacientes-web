@@ -160,7 +160,7 @@ function ganadas(C){
 /* ---------- accesorios sobre la bacteria ----------
    Van dentro de su cuerpo (g.mCuerpo): se mueven, saltan y respiran con ella. Diseños propios, actuales. */
 function manoDe(e,de,sg=1){
- if(e==='radiante')return [de+sg*11,65];
+ if(e==='radiante'||(e==='muyfeliz'&&sg<0))return [de+sg*11,65];
  if(['decaido','triste','nublado'].includes(e))return [de+sg*3,101];
  if(e==='sueno')return [de+sg*7,95];
  return [de+sg*11,91];
@@ -354,6 +354,7 @@ const CSS=`
 @keyframes pzPom{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
 .masc .pzBrote{transform-box:fill-box;transform-origin:50% 100%;animation:pzBr 2.8s ease-in-out infinite}
 .m-radiante .pzBrote{animation:pzBrS 1.5s cubic-bezier(.3,.7,.4,1) infinite}
+.m-muyfeliz .pzBrote{animation:pzBrS 1.1s cubic-bezier(.3,.7,.4,1) infinite}
 .m-sueno .pzBrote{animation:pzBrZ 4.4s ease-in-out infinite}
 .m-decaido .pzBrote{animation:pzBrD 5.6s ease-in-out infinite}
 .m-triste .pzBrote,.m-nublado .pzBrote{animation:pzBrT2 4s ease-in-out infinite}

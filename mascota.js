@@ -1,10 +1,12 @@
 /* Mascota de la app: un personaje de la marca que acompaña a cada paciente y cambia de ánimo según lo que registra.
    Los personajes son 3 bacterias buenas de la microbiota, con diseño propio: Bifi (Bifidobacterium), Lacto (Lactobacillus)
    y Akki (Akkermansia). La paciente elige la suya una sola vez, la primera vez que entra después de crear su cuenta.
-   Ánimos, de arriba hacia abajo:
-     radiante  pauta del día completa
-     feliz     50% o más del día
-     tranquilo algo registrado hoy, o la mañana recién empieza
+   Ánimos, de arriba hacia abajo (los de hoy van por tramos del % registrado, para que se note cada avance):
+     radiante  pauta del día completa (100%): salta, brilla y levanta los dos brazos
+     muy feliz 75 a 99%: brinca, saluda con un brazo, ojos grandes y boca muy abierta
+     feliz     50 a 74%: se mece, sonrisa abierta
+     sonriente 25 a 49%: se mece apenas, sonrisa cerrada
+     en calma  1 a 24% (o la mañana recién empieza): respira tranquila, sonrisa pequeña
      sueño     la tarde sin registros, o ayer sin registrar
      decaído   2 días sin registrar (pálido, hojas caídas, ojos a media asta)
      triste    3 o 4 días sin registrar (más caído y gris, una lágrima)
@@ -14,13 +16,15 @@
 (function(){
 'use strict';
 const DEMO=()=>!window.NUT_PERFIL; /* vista de prueba con perfiles ficticios (NUT_PERFIL lo pone auth.js al entrar con cuenta) */
-const ORDEN=['radiante','feliz','tranquilo','sueno','decaido','triste','nublado'];
+const ORDEN=['radiante','muyfeliz','feliz','sonriente','tranquilo','sueno','decaido','triste','nublado'];
 const RANGO=Object.fromEntries(ORDEN.map((k,i)=>[k,ORDEN.length-1-i]));
-const EST_N={radiante:'Radiante',feliz:'Feliz',tranquilo:'Tranquilo',sueno:'Con sueño',decaido:'Decaído',triste:'Triste',nublado:'Muy triste'};
-const GRIS={radiante:0,feliz:0,tranquilo:0,sueno:.15,decaido:.32,triste:.48,nublado:.62}; /* se apaga pero sigue reconociéndose */
+const EST_N={radiante:'Radiante',muyfeliz:'Muy feliz',feliz:'Feliz',sonriente:'Sonriente',tranquilo:'En calma',sueno:'Con sueño',decaido:'Decaído',triste:'Triste',nublado:'Muy triste'};
+const GRIS={radiante:0,muyfeliz:0,feliz:0,sonriente:0,tranquilo:0,sueno:.15,decaido:.32,triste:.48,nublado:.62}; /* se apaga pero sigue reconociéndose */
 /* postura: inclinación y cuánto se encoge (desde los pies) */
-const POST={radiante:[0,1,0],feliz:[0,1,0],tranquilo:[0,1,0],sueno:[-4,.98,0],decaido:[-3,.95,2],triste:[-5,.91,4],nublado:[-7,.87,6]};
+const POST={radiante:[0,1,0],muyfeliz:[0,1.01,0],feliz:[0,1,0],sonriente:[0,.99,0],tranquilo:[0,.97,1],sueno:[-4,.98,0],decaido:[-3,.95,2],triste:[-5,.91,4],nublado:[-7,.87,6]};
 const BAJO=e=>RANGO[e]<=RANGO.decaido;
+/* tramos del % registrado hoy: desde dónde empieza cada ánimo */
+const TRAMOS=[['tranquilo',1],['sonriente',25],['feliz',50],['muyfeliz',75],['radiante',100]];
 
 /* mezcla un color hacia el gris según el ánimo */
 function gris(hex,f){
@@ -41,12 +45,18 @@ function cara(x,y,e,o){
  if(e==='radiante'){
   ojos=[-10,10].map(d=>`<path d="M${x+d-5} ${y+1}q5-7 10 0" fill="none" stroke="${ln}" stroke-width="3" stroke-linecap="round"/>`).join('');
   boca=`<path d="M${x-8} ${y+7}q8 11 16 0z" fill="${o.boca}" stroke="${o.boca}" stroke-width="1.5" stroke-linejoin="round"/><path d="M${x-4} ${y+11.4}q4-3 8 0q-4 2.6-8 0z" fill="#f48fb1"/>`;
+ }else if(e==='muyfeliz'){ /* ojos grandes con doble brillo y boca muy abierta */
+  ojos=`<g class="mOjos">${ojoAbierto(x-10,5.2)}${ojoAbierto(x+10,5.2)}<circle cx="${x-11.6}" cy="${y+2.2}" r=".9" fill="#fff"/><circle cx="${x+8.4}" cy="${y+2.2}" r=".9" fill="#fff"/></g>`;
+  boca=`<path d="M${x-9} ${y+6}q9 13 18 0z" fill="${o.boca}" stroke="${o.boca}" stroke-width="1.5" stroke-linejoin="round"/><path d="M${x-4.4} ${y+11.6}q4.4-3.4 8.8 0q-4.4 3-8.8 0z" fill="#f48fb1"/>`;
  }else if(e==='feliz'){
   ojos=`<g class="mOjos">${ojoAbierto(x-10,4.3)}${ojoAbierto(x+10,4.3)}</g>`;
   boca=`<path d="M${x-7} ${y+7}q7 8 14 0z" fill="${o.boca}" stroke="${o.boca}" stroke-width="1.5" stroke-linejoin="round"/>`;
+ }else if(e==='sonriente'){ /* ojos abiertos y sonrisa cerrada, más ancha que en calma */
+  ojos=`<g class="mOjos">${ojoAbierto(x-10,4)}${ojoAbierto(x+10,4)}</g>`;
+  boca=`<path d="M${x-7} ${y+7}q7 7 14 0" fill="none" stroke="${ln}" stroke-width="2.8" stroke-linecap="round"/>`;
  }else if(e==='tranquilo'){
-  ojos=`<g class="mOjos">${ojoAbierto(x-10,3.8)}${ojoAbierto(x+10,3.8)}</g>`;
-  boca=`<path d="M${x-4.5} ${y+8}q4.5 3.6 9 0" fill="none" stroke="${ln}" stroke-width="2.6" stroke-linecap="round"/>`;
+  ojos=`<g class="mOjos">${ojoAbierto(x-10,3.4)}${ojoAbierto(x+10,3.4)}</g>`;
+  boca=`<path d="M${x-3.5} ${y+8.5}q3.5 2.4 7 0" fill="none" stroke="${ln}" stroke-width="2.6" stroke-linecap="round"/>`;
  }else if(e==='sueno'){
   ojos=[-10,10].map(d=>`<path d="M${x+d-5} ${y}q5 4.5 10 0" fill="none" stroke="${ln}" stroke-width="2.8" stroke-linecap="round"/>`).join('');
   boca=`<ellipse cx="${x}" cy="${y+9}" rx="2.4" ry="2.8" fill="${o.boca}"/>`;
@@ -64,15 +74,18 @@ function cara(x,y,e,o){
    ?`<path d="M${x-6} ${y+14}q6-8 12 0q-6-2.4-12 0z" fill="${o.boca}" stroke="${o.boca}" stroke-width="1.6" stroke-linejoin="round"/>`
    :`<path d="M${x-6} ${y+13}q2-2.6 4-1.4t4 0t4 1.4" fill="none" stroke="${ln}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
  }
- const mej=(e==='radiante'||e==='feliz')?`<ellipse cx="${x-16}" cy="${y+6}" rx="4.4" ry="2.8" fill="#ff8fb3" opacity=".55"/><ellipse cx="${x+16}" cy="${y+6}" rx="4.4" ry="2.8" fill="#ff8fb3" opacity=".55"/>`:'';
+ /* mejillas: más rosadas mientras más registra */
+ const mo={radiante:[5,3.2,.7],muyfeliz:[5,3.2,.7],feliz:[4.4,2.8,.55],sonriente:[4,2.4,.35]}[e];
+ const mej=mo?`<ellipse cx="${x-16}" cy="${y+6}" rx="${mo[0]}" ry="${mo[1]}" fill="#ff8fb3" opacity="${mo[2]}"/><ellipse cx="${x+16}" cy="${y+6}" rx="${mo[0]}" ry="${mo[1]}" fill="#ff8fb3" opacity="${mo[2]}"/>`:'';
  return `<g class="mCara">${mej}${extra}${ojos}${boca}</g>`;
 }
 
 /* Detalles fuera del cuerpo según el ánimo */
 const aura=(e,s)=>e==='radiante'?`<circle class="mHalo" cx="60" cy="66" r="52" fill="url(#mHaloG${s})"/>`:'';
 function brillos(e){
- if(e!=='radiante')return '';
+ if(e!=='radiante'&&e!=='muyfeliz')return '';
  const est=(x,y,s,c,d)=>`<path class="mBrillo" style="animation-delay:${d}s" d="M${x} ${y-s}q${s*.18} ${s*.82} ${s} ${s}q-${s*.82} ${s*.18}-${s} ${s}q-${s*.18}-${s*.82}-${s}-${s}q${s*.82}-${s*.18} ${s}-${s}z" fill="${c}"/>`;
+ if(e==='muyfeliz')return est(14,34,4.5,'#8e3fc4',0)+est(106,30,4,'#6EB80D',.7); /* dos brillos; radiante tiene cuatro y su halo */
  return est(16,30,6,'#8e3fc4',0)+est(104,26,5,'#6EB80D',.5)+est(108,74,4,'#b57edc',1)+est(12,80,4.5,'#6EB80D',1.4);
 }
 function zetas(e){
@@ -92,6 +105,7 @@ const sombra=e=>`<ellipse class="mSombra" cx="60" cy="113" rx="${BAJO(e)?21:26}"
 const hojaLogo=(x,y,r,c)=>`<path d="M${x} ${y}c7 3 10 10 8 17-7-2-10-9-8-17z" fill="${c}" transform="rotate(${r} ${x} ${y})"/>`;
 const brazos=(e,iz,de,col)=>{
  const d=e==='radiante'?[`M${iz} 80q-9-5-11-15`,`M${de} 80q9-5 11-15`]
+  :e==='muyfeliz'?[`M${iz} 80q-9-5-11-15`,`M${de} 82q9 2 11 9`] /* saluda con un brazo */
   :BAJO(e)?[`M${iz} 86q-4 7-3 15`,`M${de} 86q4 7 3 15`]
   :e==='sueno'?[`M${iz} 84q-6 5-7 11`,`M${de} 84q6 5 7 11`]
   :[`M${iz} 82q-9 2-11 9`,`M${de} 82q9 2 11 9`];
@@ -107,7 +121,7 @@ const anillo=(x,y,G)=>`<g transform="translate(${x} ${y})"><circle r="6.5" fill=
 
 /* Bifi · Bifidobacterium: bastón que se abre en Y en un extremo («bífido» = partido en dos) */
 function bifi(e,s){
- const G=c=>gris(c,GRIS[e]),caida=(CAE[e]||[0,0])[1]*7,a=(e==='radiante'?28:36)+caida;
+ const G=c=>gris(c,GRIS[e]),caida=(CAE[e]||[0,0])[1]*7,a=(e==='radiante'?28:e==='muyfeliz'?31:e==='tranquilo'?39:36)+caida;
  /* Y delgada con las puntas redondeadas, como la bacteria real; las ramas hacen de brazos */
  const rama=sg=>`<g transform="translate(${60+sg*6} 66) rotate(${sg*a})"><rect x="-8" y="-38" width="16" height="44" rx="8" fill="url(#mBifiG${s})"/><circle cx="0" cy="-40" r="11" fill="url(#mBifiG${s})"/><circle cx="${-sg*3}" cy="-44" r="3.2" fill="#fff" opacity=".35"/></g>`;
  return `<g class="mCuerpo">
@@ -166,8 +180,10 @@ function svg(k,e,cls=''){
 function mensaje(e,p,n){
  return {
   radiante:['¡Día completo!',`Cumpliste tu pauta de hoy y ${n} brilla de alegría.`],
-  feliz:['¡Vamos muy bien!',`Llevas ${p}% de tu día y ${n} lo celebra contigo.`],
-  tranquilo:p>0?['Buen comienzo','Cada cosa que registras le da energía.']:['Aquí estoy contigo','Cuando tengas tu primera comida, márcala y partimos.'],
+  muyfeliz:['¡Salta de alegría!',`Llevas ${p}% de tu día. Completa tu pauta y ${n} brilla.`],
+  feliz:['¡Vamos muy bien!',`Llevas ${p}% de tu día. Al 75%, ${n} salta de alegría.`],
+  sonriente:['¡Ya sonríe!',`Llevas ${p}% de tu día. Al 50%, ${n} se pone feliz.`],
+  tranquilo:p>0?['Buen comienzo',`Llevas ${p}% de tu día. Al 25%, ${n} sonríe.`]:['Aquí estoy contigo','Cuando tengas tu primera comida, márcala y partimos.'],
   sueno:['Le está dando sueño',`Con un registro, ${n} despierta. Te espera sin apuro.`],
   decaido:['Te echa un poquito de menos',`Con un registro, ${n} vuelve a sonreír.`],
   triste:['Se puso triste estos días',`Te espera con cariño. Basta un registro para que ${n} se alegre.`],
@@ -186,9 +202,7 @@ function diasSinRegistro(hist,hoyK){
  return Math.round((new Date(a,b-1,c)-new Date(y,m-1,d))/864e5);
 }
 function animo(p,hist,hoyK){
- if(p>=100)return 'radiante';
- if(p>=50)return 'feliz';
- if(p>0)return 'tranquilo';
+ if(p>0){let k='tranquilo';TRAMOS.forEach(([e,d])=>{if(p>=d)k=e});return k}
  const g=diasSinRegistro(hist,hoyK); /* g-1 = días completos sin registrar */
  if(g!=null&&g>=6)return 'nublado';
  if(g!=null&&g>=4)return 'triste';
@@ -243,7 +257,10 @@ const css=`
 /* Brillo de fondo: el mismo en iPhone y Android (degradado simple, sin filtros ni desenfoque); más intenso mientras mejor está */
 .mascFlota .mAura{position:absolute;left:-10px;right:-10px;top:-6px;bottom:-8px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(126,224,168,.62),rgba(214,180,242,.42) 58%,rgba(214,180,242,0));opacity:.8;transition:opacity .4s}
 .mascFlota[data-masc-e=radiante] .mAura{opacity:1;background:radial-gradient(closest-side,rgba(126,224,168,.85),rgba(214,180,242,.6) 55%,rgba(214,180,242,0))}
-.mascFlota[data-masc-e=feliz] .mAura{opacity:.95}
+.mascFlota[data-masc-e=muyfeliz] .mAura{opacity:1}
+.mascFlota[data-masc-e=feliz] .mAura{opacity:.88}
+.mascFlota[data-masc-e=sonriente] .mAura{opacity:.72}
+.mascFlota[data-masc-e=tranquilo] .mAura{opacity:.58}
 .mascFlota[data-masc-e=sueno] .mAura{opacity:.55}
 .mascFlota[data-masc-e=decaido] .mAura,.mascFlota[data-masc-e=triste] .mAura,.mascFlota[data-masc-e=nublado] .mAura{opacity:.5;background:radial-gradient(closest-side,rgba(190,200,196,.6),rgba(190,200,196,.3) 58%,rgba(190,200,196,0))}
 .mascFlota>button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -288,6 +305,15 @@ const css=`
 .mvBarra{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:14px 0 4px}
 .mvBarra i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,#8e3fc4,#6EB80D);transition:width .6s}
 .mvFila{display:flex;justify-content:space-between;font-size:13.5px;color:var(--mut)}
+.mvBarra{position:relative}.mvBarra s{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--card);opacity:.9}
+.mvNiv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:12px 0 0}
+.mvNiv span{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px 7px;border-radius:14px;border:2px solid transparent;opacity:.5}
+.mvNiv span.ok{opacity:.8}
+.mvNiv span.on{opacity:1;border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card))}
+.mvNiv svg{width:42px;height:48px;overflow:visible}
+.mvNiv b{font-size:11.5px;line-height:1.15;color:var(--ink);text-align:center}
+.mvNiv small{font-size:11px;color:var(--mut);font-weight:600}
+.mvNiv .masc,.mvNiv .masc *{animation:none!important}
 .mvSem{display:flex;justify-content:space-between;gap:4px;margin:12px 0 0}
 .mvSem span{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--mut);font-weight:600}
 .mvSem b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff;background:var(--line)}
@@ -385,7 +411,10 @@ const css=`
 .masc .mCuerpo{transform-origin:50% 100%;animation:mResp 3.2s ease-in-out infinite}
 .masc .mOjos{transform-origin:50% 50%;animation:mParp 4.6s infinite}
 .m-radiante .mCuerpo{animation:mSalto 1.5s cubic-bezier(.3,.7,.4,1) infinite}
+.m-muyfeliz .mCuerpo{animation:mBrinco 1.1s cubic-bezier(.3,.7,.4,1) infinite}
 .m-feliz .mCuerpo{animation:mVaiven 2.4s ease-in-out infinite}
+.m-sonriente .mCuerpo{animation:mVaivenS 3.2s ease-in-out infinite}
+.m-tranquilo .mCuerpo{animation:mResp 3.8s ease-in-out infinite}
 .m-sueno .mCuerpo{animation:mResp 4.4s ease-in-out infinite}
 .m-decaido .mCuerpo{animation:mResp 5.6s ease-in-out infinite}
 .m-triste .mCuerpo{animation:mSollozo 3.6s ease-in-out infinite}
@@ -397,10 +426,11 @@ const css=`
 .masc .mGota{animation:mLluvia 1.3s linear infinite;opacity:0}
 .masc .mNube{transform-origin:50% 50%;animation:mNube 4s ease-in-out infinite}
 .masc .mCopa,.masc .mHojas{transform-origin:50% 100%}.masc .mBrote{transform-origin:0% 100%}
-.masc .mRamas{transform-origin:50% 100%}.m-feliz .mRamas,.m-radiante .mRamas{animation:mHoja 1.8s ease-in-out infinite}
+.masc .mRamas{transform-origin:50% 100%}.m-feliz .mRamas,.m-radiante .mRamas,.m-muyfeliz .mRamas{animation:mHoja 1.8s ease-in-out infinite}.m-sonriente .mRamas{animation:mHoja 3.2s ease-in-out infinite}
 .masc .mMoco{transform-origin:50% 50%;animation:mHalo 3.4s ease-in-out infinite}
-.m-feliz .mHojas,.m-radiante .mHojas,.m-feliz .mBrote,.m-radiante .mBrote,.m-feliz .mCopa{animation:mHoja 2.2s ease-in-out infinite}
-.m-feliz .mCilios,.m-radiante .mCilios,.m-tranquilo .mCilios{animation:mCil 1.6s ease-in-out infinite}
+.m-feliz .mHojas,.m-radiante .mHojas,.m-muyfeliz .mHojas,.m-feliz .mBrote,.m-radiante .mBrote,.m-muyfeliz .mBrote,.m-feliz .mCopa{animation:mHoja 2.2s ease-in-out infinite}
+.m-feliz .mCilios,.m-radiante .mCilios,.m-muyfeliz .mCilios,.m-sonriente .mCilios,.m-tranquilo .mCilios{animation:mCil 1.6s ease-in-out infinite}
+.m-muyfeliz .mBrazo.izq{transform-origin:100% 100%;animation:mManoI .45s ease-in-out infinite alternate}
 .m-radiante .mBrazo.izq{transform-origin:100% 100%;animation:mManoI .7s ease-in-out infinite alternate}
 .m-radiante .mBrazo.der{transform-origin:0% 100%;animation:mManoD .7s ease-in-out infinite alternate}
 .masc.mDespierta .mCuerpo{animation:mDesp .9s cubic-bezier(.3,.7,.4,1) 1!important}
@@ -411,6 +441,8 @@ const css=`
 @keyframes mParp{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
 @keyframes mSalto{0%,100%{transform:translateY(0) scale(1,1)}12%{transform:translateY(0) scale(1.06,.93)}40%{transform:translateY(-9px) scale(.97,1.04)}70%{transform:translateY(0) scale(1.03,.97)}}
 @keyframes mVaiven{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes mVaivenS{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}
+@keyframes mBrinco{0%,100%{transform:translateY(0) scale(1,1)}15%{transform:translateY(0) scale(1.04,.95)}45%{transform:translateY(-5px) scale(.98,1.03)}75%{transform:translateY(0) scale(1.02,.98)}}
 @keyframes mHalo{0%,100%{transform:scale(.94);opacity:.8}50%{transform:scale(1.04);opacity:1}}
 @keyframes mBri{0%,100%{transform:scale(.4) rotate(0);opacity:.2}50%{transform:scale(1.1) rotate(45deg);opacity:1}}
 @keyframes mZz{0%{transform:translate(0,4px);opacity:0}30%{opacity:.95}100%{transform:translate(7px,-12px);opacity:0}}
@@ -540,8 +572,9 @@ let vista=null,datoI=0;
 const vistaAbierta=()=>!!(vista&&vista.classList.contains('on'));
 function razon(e,p){
  const g=diasSinRegistro(ultimo.hist,ultimo.hoy),sin=g!=null?g-1:0;
- return {radiante:'Completaste tu pauta de hoy.',feliz:`Llevas ${p}% de tu día registrado.`,
-  tranquilo:p>0?`Llevas ${p}% de tu día. Con cada registro gana energía.`:'El día recién empieza.',
+ const sig=TRAMOS.find(([,d])=>d>p),falta=sig?` Al ${sig[1]}% se pone ${EST_N[sig[0]].toLowerCase()}.`:'';
+ return {radiante:'Completaste tu pauta de hoy.',muyfeliz:`Llevas ${p}% de tu día registrado.`+falta,feliz:`Llevas ${p}% de tu día registrado.`+falta,sonriente:`Llevas ${p}% de tu día registrado.`+falta,
+  tranquilo:p>0?`Llevas ${p}% de tu día.`+falta:'El día recién empieza.',
   sueno:g===2?'Ayer no hubo registros.':'Hoy todavía no hay registros.',
   decaido:`${sin} días sin registros.`,triste:`${sin} días sin registros.`,nublado:`${sin} días sin registros.`}[e];
 }
@@ -555,6 +588,9 @@ function pintarVista(){
  vista.querySelector('header h2').textContent=P.n;vista.querySelector('header i').textContent=P.sci;
  vista.querySelector('.mvEstado').textContent=EST_N[e];vista.querySelector('.mvRazon').textContent=razon(e,ultimo.p);
  vista.querySelector('.mvBarra i').style.width=p+'%';vista.querySelector('.mvPct').textContent=p+'%';
+ /* escalera: los 5 ánimos del día con el % desde el que aparecen; se marca el de ahora */
+ const nk=tipo+':'+e+':'+p,nv=vista.querySelector('.mvNiv');
+ if(nv.dataset.k!==nk){nv.dataset.k=nk;nv.innerHTML=TRAMOS.map(([x,d])=>`<span role="listitem" class="${x===e?'on':p>=d?'ok':''}"${x===e?' aria-current="true"':''}>${svg(tipo,x)}<b>${EST_N[x]}</b><small>${d===1?'Desde 1%':d+'%'}</small></span>`).join('')}
  /* últimos 7 días */
  const L=['D','L','M','M','J','V','S'],h=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k2=clave(d),v=Math.round(i===0?ultimo.p:(ultimo.hist[k2]||0));h.push(`<span>${i===0?'Hoy':L[d.getDay()]}<b style="background:${v>=80?'#0f6b3e':v>=50?'#17a673':v>0?'#d9b22b':'var(--line)'}">${v>=100?'✓':v>0?v:''}</b></span>`)}
  vista.querySelector('.mvSem').innerHTML=h.join('');
@@ -580,7 +616,8 @@ function abrirVista(){
   <header><small></small><h2 id="mvT"></h2><i></i></header>
   <div class="mvFig" role="button" tabindex="0" aria-label="Hazle cariño"><span class="mAura" aria-hidden="true"></span><span class="mvSvg"></span></div>
   <span class="mvEstado"></span><p class="mvRazon"></p>
-  <div class="mvBarra" aria-hidden="true"><i></i></div><div class="mvFila"><span>Energía de hoy: tus comidas, tu agua y tus suplementos</span><b class="mvPct"></b></div>
+  <div class="mvBarra" aria-hidden="true"><i></i><s style="left:25%"></s><s style="left:50%"></s><s style="left:75%"></s></div><div class="mvFila"><span>Energía de hoy: tus comidas, tu agua y tus suplementos</span><b class="mvPct"></b></div>
+  <div class="mvNiv" role="list" aria-label="Cómo cambia según lo que registras hoy"></div>
   <div class="mvSem" aria-label="Tus últimos 7 días"></div>
   <div class="mvDato"><small>Dato real</small><p></p></div>
   <div class="mvAcc"><button type="button" data-mv="carino">Hacerle cariño</button><button type="button" data-mv="dato">Otro dato</button><button type="button" data-mv="inicio">Guardarme en tu inicio</button><button type="button" class="pri" data-mv="registrar">Registrar</button></div>
@@ -823,8 +860,8 @@ function abrirTabla(){
  if(!h){h=document.createElement('div');h.id='mascHoja';h.className='mascHoja';document.body.appendChild(h);
   h.addEventListener('click',e=>{if(e.target===h||e.target.closest('[data-cerrar]'))h.hidden=true})}
  h.innerHTML=`<div role="dialog" aria-label="Ánimos de los personajes"><h2 style="font-size:21px;margin:0">Todos los ánimos</h2><p class="mut" style="margin:4px 0 0">De izquierda a derecha, según lo que registra tu paciente.</p>
- <table class="mascTab"><thead><tr><th></th>${ORDEN.map(k=>`<th scope="col">${EST_N[k]}</th>`).join('')}</tr></thead><tbody>${Object.entries(PERS).map(([k,v])=>`<tr><th scope="row">${v.n}</th>${ORDEN.map(x=>`<td>${svg(k,x)}</td>`).join('')}</tr>`).join('')}</tbody></table>
- <p class="mut" style="margin:10px 0 0;font-size:13px">Radiante: pauta completa. Feliz: 50% o más. Tranquilo: algo registrado, o la mañana recién empieza. Con sueño: la tarde sin registros, o ayer sin registrar. Decaído: 2 días sin registrar. Triste: 3 o 4 días. Muy triste: 5 días o más. Con el primer registro se alegra de nuevo.</p>
+ <div style="overflow-x:auto;margin:0 -4px"><table class="mascTab" style="min-width:600px"><thead><tr><th></th>${ORDEN.map(k=>`<th scope="col">${EST_N[k]}</th>`).join('')}</tr></thead><tbody>${Object.entries(PERS).map(([k,v])=>`<tr><th scope="row">${v.n}</th>${ORDEN.map(x=>`<td>${svg(k,x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ <p class="mut" style="margin:10px 0 0;font-size:13px">Radiante: pauta completa. Muy feliz: 75 a 99%. Feliz: 50 a 74%. Sonriente: 25 a 49%. En calma: 1 a 24%, o la mañana recién empieza. Con sueño: la tarde sin registros, o ayer sin registrar. Decaído: 2 días sin registrar. Triste: 3 o 4 días. Muy triste: 5 días o más. Con el primer registro se alegra de nuevo.</p>
  <button class="btn2" data-cerrar="1" style="width:100%;margin-top:12px;min-height:44px">Cerrar</button></div>`;
  h.hidden=false;
 }
@@ -841,7 +878,7 @@ function actualizar(info){
   if(RANGO[prev]<=RANGO.sueno){
    animar('mDespierta');setTimeout(()=>sonido('despierta'),260);vibra([10,50,16]);
    decir(prev==='sueno'?'¡Gracias! Ya desperté':'¡Qué alegría verte!',prev==='sueno'?`${n} ya tiene energía para acompañarte hoy.`:`${n} ya se siente mejor. Gracias por volver.`);
-  }else if(e==='radiante'||e==='feliz'){animar('mSube');const [t,d]=mensaje(e,ultimo.p,n);decir(t,d)}
+  }else if(RANGO[e]>=RANGO.sonriente){animar(e==='radiante'||e==='muyfeliz'?'mDespierta':'mSube');sonido('hola');vibra(e==='radiante'?[10,50,16]:8);const [t,d]=mensaje(e,ultimo.p,n);decir(t,d)}
   else animar('mSube');
   marcarVisto(e);
  }else if(prev==null&&visto()!==ultimo.hoy+':'+e&&!document.getElementById('mascBienv')){
