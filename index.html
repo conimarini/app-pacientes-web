@@ -880,8 +880,8 @@ const completa=c=>c.it.every((_,i)=>dia.k[c.id+i]);
 
 function pendientes(){
  const out=[],m=ahora();
- /* pendiente = ya pasó su hora: una comida, cuando terminó su horario (ej. 17:30 – 18:30 → desde las 18:30; sin horario de término, una hora después) */
- COM.forEach((c,ci)=>{const hs=String(c.hs||'').match(/\d{1,2}:\d{2}/g),fin=hs&&hs.length>1?min(hs[hs.length-1]):min(c.h)+60;if(!completa(c)&&m>=fin){const f=c.it.filter((_,i)=>!dia.k[c.id+i]).map(([g,n,a])=>`${por(n)} p. ${(a||G[g].n).toLowerCase()}`);out.push({t:`${c.n} de las ${c.h}: ${f.join(', ')}`,c:`${c.n} · ${c.h}`,ir:{com:ci}})}});
+ /* pendiente = pasaron 2 horas desde la hora de esa comida (Constanza, 30 dic): antes sigue en morado como la comida que viene */
+ COM.forEach((c,ci)=>{if(!completa(c)&&m>=min(c.h)+120){const f=c.it.filter((_,i)=>!dia.k[c.id+i]).map(([g,n,a])=>`${por(n)} p. ${(a||G[g].n).toLowerCase()}`);out.push({t:`${c.n} de las ${c.h}: ${f.join(', ')}`,c:`${c.n} · ${c.h}`,ir:{com:ci}})}});
  /* el agua no tiene horario: nunca cuenta como pendiente (Constanza, 30 dic). Un suplemento, solo si tiene hora y ya pasó */
  SUP.forEach(s=>{const c=supCfg(s),h=c.horas[0];if(h&&!dia.s[s.id]&&c.dias.includes(dowHoy())&&m>=min(h))out.push({t:`${s.n}: ${s.d}`,c:s.n,ir:{sup:s.id}})});
  return out;
