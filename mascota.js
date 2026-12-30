@@ -594,7 +594,9 @@ function pintarVista(){
  /* últimos 7 días */
  const L=['D','L','M','M','J','V','S'],h=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k2=clave(d),v=Math.round(i===0?ultimo.p:(ultimo.hist[k2]||0));h.push(`<span>${i===0?'Hoy':L[d.getDay()]}<b style="background:${v>=80?'#0f6b3e':v>=50?'#17a673':v>0?'#d9b22b':'var(--line)'}">${v>=100?'✓':v>0?v:''}</b></span>`)}
  vista.querySelector('.mvSem').innerHTML=h.join('');
- const datos=[P.t].concat(P.mas||[]);vista.querySelector('.mvDato p').textContent=datos[datoI%datos.length];
+ const propios=[P.t].concat(P.mas||[]),datos=window.NUT_TIPS?window.NUT_TIPS.lista(propios):propios; /* NutriTips (tips.js): el de hoy primero */
+ vista.querySelector('.mvDato small').textContent=window.NUT_TIPS?'NutriTip':'Dato real';vista.querySelector('.mvDato p').textContent=datos[datoI%datos.length];
+ const mp=vista.querySelector('.mascPrueba');if(mp&&window.NUT_TIPS&&!mp.querySelector('[data-mp="tips"]'))mp.insertAdjacentHTML('beforeend','<button type="button" data-mp="tips">Ver todos los NutriTips</button>');
 }
 function corazones(fig,n=4){
  /* los corazones salen siempre (antes no salían si el teléfono tenía «quitar animaciones», común en Android); sin movimiento, aparecen quietos un momento */
@@ -887,7 +889,7 @@ function actualizar(info){
  }
  prev=e;
 }
-window.NUT_MASCOTA={actualizar,dibujo:svg,guia:alCerrar=>guiaInicio(alCerrar),estado:()=>animo(ultimo.p,ultimo.hist,ultimo.hoy),tipo:()=>tipo};
+window.NUT_MASCOTA={actualizar,decir,dibujo:svg,guia:alCerrar=>guiaInicio(alCerrar),estado:()=>animo(ultimo.p,ultimo.hist,ultimo.hoy),tipo:()=>tipo};
 /* Si la app ya pintó Hoy antes de que cargara este archivo */
 if(window.NUT_DIA)actualizar(window.NUT_DIA);
 })();
