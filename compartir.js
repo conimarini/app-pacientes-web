@@ -609,7 +609,7 @@ const vesteDe=L=>{if(!L)return [];const v=(VISTE[L.k]||[]).slice();if(L.per==='m
 const xEV={x:-27,y:-29.4,s:174,cx:60,cy:57.6,r:86};
 /* cara de cada bacteria: centro y colores, como en mascota.js */
 const xCARA={bifi:{x:60,y:82,ln:'#fff',pu:'#2a0b3d',bo:'#2a0b3d',bl:true},lacto:{x:60,y:60,ln:'#23400e',pu:'#1d2e12',bo:'#3b2a1a'},akki:{x:60,y:78,ln:'#0f3d52',pu:'#0b2a3a',bo:'#33203f'}};
-/* manos levantadas (pose radiante); Bifi no tiene brazos: sus ramas terminan arriba */
+/* manos levantadas (pose radiante): Bifi también tiene bracitos, además de sus ramas */
 const xMANO={bifi:[[32,65],[88,65]],lacto:[[29,65],[91,65]],akki:[[11,65],[109,65]]};
 const xCABEZA={bifi:[60,53,.92],lacto:[60,18,1],akki:[60,51,1.6]};
 const xEstrellaP=(x,y,R,r)=>{let d='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r:R;d+=(i?'L':'M')+(x+Math.cos(a)*q).toFixed(2)+' '+(y+Math.sin(a)*q).toFixed(2)}return d+'z'};
@@ -1128,9 +1128,11 @@ const CSS=`
 .cpAcc .s{background:var(--g2);color:var(--ink)}
 .cpAcc svg{width:20px;height:20px}
 .cpNota{font-size:13px;color:var(--mut);text-align:center;margin:10px 0 0}
-.cpPop{position:fixed;left:50%;bottom:104px;transform:translate(-50%,20px);opacity:0;z-index:25;display:flex;align-items:center;gap:10px;background:#3b1361;color:#fff;padding:6px 6px 6px 16px;border-radius:999px;box-shadow:0 12px 30px -12px rgba(40,10,70,.7);transition:opacity .3s,transform .3s;pointer-events:none;font-weight:600;font-size:14px;max-width:calc(100% - 32px)}
-.cpPop.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-.cpPop button{background:#6EB80D;color:#14240a;border-radius:999px;padding:0 14px;font-weight:800;min-height:40px}
+/* Centrado con left+right y margin auto (no con left:50%, que lo dejaba en media pantalla y el botón se salía en Android) */
+.cpPop{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;max-width:528px;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 92px);transform:translateY(20px);opacity:0;z-index:25;display:flex;align-items:center;gap:10px;background:#3b1361;color:#fff;padding:6px 6px 6px 16px;border-radius:26px;box-shadow:0 12px 30px -12px rgba(40,10,70,.7);transition:opacity .3s,transform .3s;pointer-events:none;font-weight:600;font-size:14px;line-height:1.3}
+.cpPop.on{opacity:1;transform:translateY(0);pointer-events:auto}
+.cpPop span{flex:1 1 auto;min-width:0;padding:4px 0}
+.cpPop button{flex:none;white-space:nowrap;background:#6EB80D;color:#14240a;border-radius:999px;padding:0 16px;font-weight:800;min-height:40px}
 `;
 const IC={
  comp:'<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/>',
@@ -1252,6 +1254,7 @@ function ocultarPop(){const p=$('cpPop');if(p)p.classList.remove('on')}
 function pop(L){
  let p=$('cpPop');if(!p){p=document.createElement('div');p.id='cpPop';p.className='cpPop';p.setAttribute('role','status');document.body.appendChild(p)}
  p.innerHTML=`<span>${esc(L.t)}. ¿Lo compartes?</span><button type="button" data-comp="${idLogro(L)}">Compartir</button>`;
+ p.onclick=e=>{if(!e.target.closest('button'))ocultarPop()};
  requestAnimationFrame(()=>p.classList.add('on'));clearTimeout(popT);popT=setTimeout(ocultarPop,7000);
 }
 /* Miniaturas de las historias: se dibujan de a una, después de cargar las letras, para no frenar la app */

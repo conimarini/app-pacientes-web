@@ -253,6 +253,10 @@ const css=`
 .mascFlota[data-masc-t=bifi][data-masc-e=radiante] .mAura{background:radial-gradient(closest-side,rgba(126,224,168,.9),rgba(126,224,168,.45) 55%,rgba(126,224,168,0))}
 .mascFlota[data-masc-t=lacto][data-masc-e=radiante] .mAura,.mascFlota[data-masc-t=akki][data-masc-e=radiante] .mAura{background:radial-gradient(closest-side,rgba(186,132,232,.9),rgba(214,180,242,.48) 55%,rgba(214,180,242,0))}
 .mascFlota.mSuelta{transition:transform .35s cubic-bezier(.2,.8,.3,1)}
+/* Al bajar por la página se asoma desde el borde, para no tapar los contadores ni los botones */
+.mascFlota.mAsoma{transform:translate3d(calc(var(--mx,0px) + var(--ax,0px)),var(--my,0px),0)}
+.mascFlota.mAsoma .mAura{opacity:.3!important}
+.mascFlota.mAsoma .mPunto{display:none}
 .mascFlota.mArrastra{cursor:grabbing}
 .mascFlota>button{width:100%;height:100%;display:grid;place-items:center;border-radius:28px;background:transparent;padding:0}
 /* Brillo de fondo: el mismo en iPhone y Android (degradado simple, sin filtros ni desenfoque); más intenso mientras mejor está */
@@ -500,7 +504,27 @@ function ubicar(suave){
  flota.classList.toggle('mSuelta',!!suave);
  flota.style.setProperty('--mx',x+'px');flota.style.setProperty('--my',y+'px');
  flota.dataset.mascX=x;flota.dataset.mascY=y;flota.dataset.mascL=p.l;
+ if(flota.classList.contains('mAsoma'))asomar(true);
  ubicarGlobo();
+}
+/* Asomarse: al bajar por la página queda solo su carita en el borde (32 px), para no tapar contadores ni botones.
+   Vuelve entera al tocarla, al volver arriba de la página o cuando habla. */
+let asomaRef=0;
+function asomar(si){
+ if(!flota||flota.hidden)return;
+ if(si){
+  if(globo&&globo.classList.contains('on'))return;
+  const x=+flota.dataset.mascX,ver=32,ax=flota.dataset.mascL==='i'?ver-(x+78):(innerWidth-ver)-x;
+  flota.style.setProperty('--ax',ax+'px');
+ }else asomaRef=scrollY;
+ if(si===flota.classList.contains('mAsoma'))return;
+ flota.classList.add('mSuelta');flota.classList.toggle('mAsoma',si);
+ const fig=flota.querySelector('#mascFig');if(fig){if(si)fig.setAttribute('aria-label','Mostrar la mascota');else fig.removeAttribute('aria-label')}
+}
+function alBajar(){
+ if(!flota||flota.hidden||flota.classList.contains('mArrastra'))return;
+ if(scrollY<=40){asomar(false);return}
+ if(!flota.classList.contains('mAsoma')&&Math.abs(scrollY-asomaRef)>24)asomar(true);
 }
 function ubicarGlobo(){
  if(!globo||!flota)return;
@@ -524,23 +548,25 @@ function montar(){
  flota.dataset.sxAjustes='1';globo.dataset.sxAjustes='1'; /* sus toques tienen su propio sonido */
  document.body.append(flota,globo);
  /* arrastrar o tocar */
- let ini=null,mov=false;
- flota.addEventListener('pointerdown',e=>{if(e.button)return;ini={x:e.clientX,y:e.clientY,mx:+flota.dataset.mascX,my:+flota.dataset.mascY};mov=false;try{flota.setPointerCapture(e.pointerId)}catch(_){}});
+ let ini=null,mov=false,estabaAsomada=false;
+ flota.addEventListener('pointerdown',e=>{if(e.button)return;estabaAsomada=flota.classList.contains('mAsoma');ini={x:e.clientX,y:e.clientY,mx:+flota.dataset.mascX+(estabaAsomada?parseFloat(flota.style.getPropertyValue('--ax'))||0:0),my:+flota.dataset.mascY};mov=false;try{flota.setPointerCapture(e.pointerId)}catch(_){}});
  flota.addEventListener('pointermove',e=>{if(!ini)return;const dx=e.clientX-ini.x,dy=e.clientY-ini.y;
   if(!mov&&Math.hypot(dx,dy)<8)return;
-  if(!mov){mov=true;flota.classList.remove('mSuelta');flota.classList.add('mArrastra');cerrarGlobo(true)}
+  if(!mov){mov=true;flota.classList.remove('mSuelta','mAsoma');flota.classList.add('mArrastra');cerrarGlobo(true)}
   flota.style.setProperty('--mx',(ini.mx+dx)+'px');flota.style.setProperty('--my',(ini.my+dy)+'px');flota.dataset.mascX=ini.mx+dx;flota.dataset.mascY=ini.my+dy});
  const soltar=e=>{if(!ini)return;const fue=mov;ini=null;flota.classList.remove('mArrastra');
   if(fue){const c=caja(),x=+flota.dataset.mascX,y=+flota.dataset.mascY,l=x+39<(c.izq+c.der)/2?'i':'d',b=Math.max(0,c.abajo-86-Math.max(c.arriba,Math.min(c.abajo-86,y)));
-   try{localStorage.setItem(POS_K,JSON.stringify({l,b}))}catch(_){}ubicar(true);vibra(6)}};
+   try{localStorage.setItem(POS_K,JSON.stringify({l,b}))}catch(_){}asomaRef=scrollY;ubicar(true);vibra(6)}};
  flota.addEventListener('pointerup',soltar);flota.addEventListener('pointercancel',soltar);
  flota.addEventListener('click',e=>{if(mov){e.preventDefault();e.stopPropagation();mov=false;return}
+  if(estabaAsomada){e.preventDefault();e.stopPropagation();estabaAsomada=false;asomar(false);vibra(4);return}
   cerrarGlobo(true);abrirVista()},true);
  globo.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.classList.contains('mCierra')){cerrarGlobo();return}
   if(b.dataset.mp==='animos'){cerrarGlobo();abrirTabla()}
   else if(b.dataset.mp==='elegir'){cerrarGlobo();try{localStorage.removeItem(CLAVE())}catch(_){}tipo=null;flota.hidden=true;bienvenida()}});
  addEventListener('resize',()=>ubicar(false));
+ addEventListener('scroll',alBajar,{passive:true});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarGlobo()});
  return flota;
 }
@@ -550,6 +576,7 @@ function decir(t,d){
  const P=PERS[tipo];
  globo.innerHTML=`<small>${P.n} (${P.sci})</small><b></b><p></p><button type="button" class="mCierra" aria-label="Cerrar mensaje">×</button>`;
  globo.querySelector('b').textContent=t;globo.querySelector('p').textContent=d;
+ asomar(false);
  flota.classList.remove('mTiene');flota.classList.add('mHabla');globo.classList.add('on');ubicarGlobo();avivar(9000);
 }
 function cerrarGlobo(silencio){if(!globo||!globo.classList.contains('on'))return;globo.classList.remove('on');flota.classList.remove('mHabla');if(!silencio)vibra(4);avivar(1500)}

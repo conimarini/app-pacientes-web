@@ -227,7 +227,7 @@ header .marca{font-size:14px;opacity:.75;margin:0 0 10px}
 .meta .hd .ib{width:40px;height:40px;border-radius:13px}
 .meta .nm{flex:1;line-height:1.25}
 .meta .nm small{display:block;color:var(--mut);font-size:13px}
-.meta .ct{font:800 20px Outfit,sans-serif;color:var(--ink)}.meta .ct span{font-size:14px;color:var(--mut);font-weight:600}
+.meta .ct{flex:none;white-space:nowrap;font:800 20px Outfit,sans-serif;color:var(--ink)}.meta .ct span{font-size:14px;color:var(--mut);font-weight:600}
 .meta.ok .ct{color:var(--gt)}
 .okb{font-size:12px;font-weight:800;color:#fff;background:var(--g);border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:2px}
 .wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px}
@@ -600,7 +600,7 @@ nav button.on{color:var(--gt)}
 nav svg{box-sizing:content-box;padding:3px 10px;border-radius:12px;transition:background .2s}
 nav button.on svg{background:var(--g);color:#fff}
 nav svg{width:24px;height:24px}
-.toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;max-width:528px;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 92px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
 </style>
 <nav>
