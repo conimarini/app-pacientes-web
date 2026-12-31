@@ -39,7 +39,7 @@ const CAPAS=['pies','cuello','mano','reloj','frente','ojo','cab'];
    cab: [centro x, parte de arriba de la cabeza, ancho, alto] para que todo lo de la cabeza calce con ella.
    ojo: [x, y, tamaño]. cuello: [x, y, ancho, tamaño de la medalla]. mano/izq: x del hombro derecho/izquierdo (null si no tiene brazos). pies: [x1, x2, y]. */
 const ANC={
- bifi:{cab:[60,53,.92,.95],ojo:[60,82,1.15],cuello:[60,97,22,.72],mano:null,izq:null,pies:[51,69,109]},
+ bifi:{cab:[60,53,.92,.95],ojo:[60,82,1.15],cuello:[60,97,22,.72],mano:77,izq:43,pies:[51,69,109]},
  lacto:{cab:[60,18,1,1],ojo:[60,60,1],cuello:[60,76,26,1],mano:80,izq:40,pies:[51,69,110]},
  akki:{cab:[60,51,1.6,1],ojo:[60,78,1],cuello:[60,95,30,.95],mano:98,izq:22,pies:[46,74,106]}
 };

@@ -119,7 +119,7 @@ const CAE={sueno:[-3,1],decaido:[-8,4],triste:[-13,7],nublado:[-17,9]};
 const pies=(x1,x2,y,c)=>`<g fill="${c}"><ellipse cx="${x1}" cy="${y}" rx="7" ry="4.2"/><ellipse cx="${x2}" cy="${y}" rx="7" ry="4.2"/></g>`;
 const anillo=(x,y,G)=>`<g transform="translate(${x} ${y})"><circle r="6.5" fill="none" stroke="${G('#8e3fc4')}" stroke-width="2.2"/><circle r="3" fill="none" stroke="${G('#6EB80D')}" stroke-width="2"/><circle r="1.1" fill="${G('#8e3fc4')}"/></g>`;
 
-/* Bifi · Bifidobacterium: bastón que se abre en Y en un extremo («bífido» = partido en dos) */
+/* Bifi · Bifidobacterium: bastón que se abre en Y en un extremo («bífido» = partido en dos); con bracitos para celebrar (Constanza, 31 dic) */
 function bifi(e,s){
  const G=c=>gris(c,GRIS[e]),caida=(CAE[e]||[0,0])[1]*7,a=(e==='radiante'?28:e==='muyfeliz'?31:e==='tranquilo'?39:36)+caida;
  /* Y delgada con las puntas redondeadas, como la bacteria real; las ramas hacen de brazos */
@@ -127,6 +127,7 @@ function bifi(e,s){
  return `<g class="mCuerpo">
   ${pies(51,69,109,G('#5e1f8c'))}
   <g class="mRamas">${rama(-1)}${rama(1)}</g>
+  ${brazos(e,43,77,G('#5e1f8c'))}
   <path d="M42 72c0-12 8-19 18-19s18 7 18 19v20c0 10-8 17-18 17s-18-7-18-17z" fill="url(#mBifiG${s})"/>
   <ellipse cx="48" cy="72" rx="4" ry="8" fill="#fff" opacity=".22"/>
   <g fill="${G('#f3c6ff')}" opacity=".55"><circle cx="70" cy="98" r="2"/><circle cx="50" cy="101" r="1.6"/></g>
